@@ -39,6 +39,7 @@ Type `/` to run. Method docs live in `knowledge-base/playbooks/`.
 - Strategy: `/signal-matrix` (ICP segments + buying signals), `/campaign-strategy` (15 to 25 ranked outbound ideas).
 - Build: `/build-workflow-spec` (structure one play, no copy), then `/campaign-copy` (email + LinkedIn copy from verified facts only).
 - Clay builds: `/campaign-contract` > `/design-clay-table-json` > `/import-clay-table` > `/save-clay-schema`; `/build-clay` and `/prompt-builder` for workbooks and AI column prompts.
+- Clay build guides: `/clay-build-plan` turns an approved workflow spec into a beginner-friendly, step-by-step Clay build guide (Markdown) plus a swimlane flow diagram (PNG). Instructions only; it never touches Clay. The diagram render needs Google Chrome and `pip install selenium`.
 - Clay ops: `/calculate-costs`, `/workspace-cost-audit` (spend), `/export-tables` (CSV), `/campaign-qa` (QA before launch).
 - Research: `/crawl4ai` (crawl sites to Markdown), `/agent-browser` (drive a real browser).
 - Deliverability and visuals: `/inbox-placement-test` (EmailBison + MailReach), `/miro-gtm-flowchart` (GTM map on Miro).
