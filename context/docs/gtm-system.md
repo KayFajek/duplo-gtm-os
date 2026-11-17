@@ -104,7 +104,7 @@ Frequencies follow the periodicity table in `workflow-anatomy.md`. n8n (STACK) o
 | | No | Create the row. |
 | HubSpot status? | Customer | Suppress. Notify the account owner if the signal suggests an upsell (for example W6 multi-bank, which fits Treasury). |
 | | Open deal | Suppress from sequences and notify the deal owner with the signal. |
-| | Contacted inside the suppression window | Suppress (window length TO DECIDE). |
+| | Contacted inside the suppression window | Suppress for 90 days after the last contact (decided 2026-11-17 for W3). |
 | | Closed-lost | Re-enter only after the waiting period (TO DECIDE), with a new signal. |
 | | Unknown | Go to step 3. |
 
@@ -410,7 +410,7 @@ Every Fail is kept with its reason, so the weekly loop can see which rules cut t
 1. Instantly or PlusVibe as the email sequencer.
 2. The LinkedIn tool (the playbook example is HeyReach), or LinkedIn steps sent by hand.
 3. Email waterfall providers and the validator, after testing Nigerian coverage on 20 known companies.
-4. Suppression window, closed-lost re-entry period, and the reply-handling SLA.
+4. Closed-lost re-entry period and the reply-handling SLA. (Suppression window closed 2026-11-17: 90 days.)
 5. Catch-all email policy.
 6. Bounce limit, placement threshold, and the volume needed before a workflow is killed.
 7. People cap per company, and the delay before the economic buyer is contacted.

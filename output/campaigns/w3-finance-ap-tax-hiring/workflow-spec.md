@@ -1,6 +1,6 @@
 # W3: Finance, AP and tax hiring (workflow spec)
 
-**Status:** COPY-APPROVED 2026-11-12 (E1, E2, E3, DM1, DM2, plus the full-sequence review revisions). Structure approved 2026-11-12 and amended the same day to add `{{social_proof_s1}}` and `{{social_proof_s3}}`. Sequencer export pending.
+**Status:** COPY-APPROVED 2026-11-12 (E1, E2, E3, DM1, DM2, plus the full-sequence review revisions). Structure approved 2026-11-12 and amended the same day to add `{{social_proof_s1}}` and `{{social_proof_s3}}`. Clay-readiness amendments 2026-11-17 (see "Amendments" at the end); copy unchanged. Sequencer export pending.
 
 This is workflow C from the 2026-11-12 proposal, built on signal U2 (tracker row W3 in `context/icp/signal-matrix.md`).
 
@@ -10,8 +10,9 @@ Inputs:
 - `knowledge-base/playbooks/workflow-anatomy.md`, `signal-matrix-framework.md`
 
 Flags:
-- `context/messaging/facts.md` does not exist yet. Every customer name or claim stays a `{{placeholder}}` until it does. `/campaign-copy` creates the file.
-- There is no positioning file (`context/positioning/` is empty).
+- Facts source: `context/messaging/facts.md` (created 2026-11-12). Positioning: `context/positioning/` (created 2026-11-12).
+- Nigerian coverage of Clay enrichment, Find People and the email providers is untested. Run the 20-company test before scaling past the demo table.
+- Regexes in this spec are written for Clay formulas (JavaScript). In Markdown tables, `\|` means a plain `|` in the formula. Case-insensitive (`/i`) unless marked "case-sensitive".
 
 Labels: INFERRED = not supported by the research. TO DECIDE = an open choice, tracked in `gtm-system.md` "Decisions still open".
 
@@ -33,22 +34,33 @@ Catalog match: "Hiring specific roles" (`workflow-anatomy.md`). Signal U2 (`sign
 |---|---|---|
 | Geo | Job location in Nigeria, and the company operates in Nigeria | `icp.md` (South Africa is out in v1) |
 | Segment | S1 FMCG and distribution, S2 multi-location QSR and retail, S3 logistics, ports and manufacturing, S4 B2B services and SaaS | `signal-matrix.md` Matrix 1 |
-| Fit evidence | At least one pattern from `icp.md` section 3B:<br>- multi-location: 10+ outlets, or the job post mentions branches, stores, depots or regions<br>- foreign-currency flows mentioned in the job post<br>Turnover of ₦1bn or more, where known, also counts | `icp.md` sections 3B and 5 |
-| Size | Minimum headcount `{{min_headcount}}`: TO DECIDE. The research gives no floor | `icp.md` |
+| Fit evidence | At least one pattern from `icp.md` section 3B:<br>- multi-location: Places count of 10 or more (signal 4), or `mentions_locations = true`<br>- foreign-currency flows: `mentions_fx = true` (signal 5)<br>**S2 must have multi-location evidence.** Foreign-currency evidence alone does not admit an S2 company, because cells 2, 6 and 10 talk about stores.<br>Turnover (₦1bn or more) is not built in v1: there is no source Clay can reach for it (`icp.md` open questions) | `icp.md` sections 3B and 5 |
+| Size | No headcount floor in v1 (decided 2026-11-17). Fit evidence does the filtering. Headcount is kept as a field, not a gate | User decision; `icp.md` gives no floor |
 | Trigger | Job title matches a finance role family (signal 2), posted within 90 days | `gtm-system.md` step 1 |
-| Recipient | **Champion:** finance operations lead (Operations Lead or Manager, Treasury Manager, AP lead).<br>**Economic buyer:** CFO, Head of Finance or Financial Controller; CEO or Founder at smaller companies.<br>Never the person in the vacant role. The influencer is out of v1 | `personas.md`; `gtm-system.md` step 6 |
+| Recipient | **Champion** and **economic buyer**, classified by the title regexes in "Persona title match" below.<br>CEO, Founder or Managing Director is the economic buyer **only when no CFO, Head of Finance, Finance Director or Financial Controller is found** at the company (decided 2026-11-17).<br>Never the person in the vacant role: exclude anyone whose cleaned title equals the cleaned `role_title`. The influencer is out of v1 | `personas.md`; `gtm-system.md` step 6 |
+
+### Persona title match
+
+| Persona | Title regex (person's current title) | Source |
+|---|---|---|
+| Economic buyer | `\bCFO\b\|chief financial officer\|head of finance\|finance director\|director,? (of )?finance\|financial controller\|\bVP,? finance` | `personas.md` |
+| Economic buyer (fallback only) | `\bCEO\b\|chief executive\|founder\|managing director` | `personas.md`; used only if no row above matches |
+| Champion | `operations (lead\|manager\|associate)\|finance operations\|treasury (manager\|analyst\|lead)\|head of treasury\|accounts payable (lead\|manager\|supervisor\|officer)\|\bAP (lead\|manager\|officer)\|head of accounts\|finance manager` (`\bAP` case-sensitive) | `personas.md` (testimonial titles plus INFERRED AP titles) |
+
+Output: `recipient_persona` = `economic_buyer` / `champion` / none. "None" rows are dropped. Economic buyer wins if a title matches both.
 
 ### Exclude
 
-| Who | Why |
-|---|---|
-| Banks, microfinance banks, insurers, fintechs (S5) | Banks are a Duplo channel and also compete with it (`competitors.md`). S5 is on hold in v1 |
-| Recruiters, staffing agencies, "confidential client" posts | The real employer can't be identified |
-| Duplo customers, open deals, companies contacted inside the suppression window (TO DECIDE) | HubSpot is the source of truth (`gtm-system.md` step 2) |
-| Competitors: Bujeti, Flex Finance, Paystack, Moniepoint, accredited e-invoicing providers (SI/APP) | `competitors.md` |
-| Government and public-sector employers | Not in the ICP (INFERRED) |
-| Companies the segment classifier marks S5 or unclear | Routing needs one of S1 to S4 |
-| No fit evidence: no B pattern and turnover unknown | `icp.md` priority rules: Fail "no evidence" |
+| Who | Why | How Clay reads it |
+|---|---|---|
+| Banks, microfinance banks, insurers, fintechs (S5) | Banks are a Duplo channel and also compete with it (`competitors.md`). S5 is on hold in v1 | Segment classifier (signal 3) = S5 |
+| Recruiters, staffing agencies, "confidential client" posts | The real employer can't be identified | Formula on the trigger row, before any paid column: employer name matches `confidential\|recruit\|staffing\|talent\|HR (services\|solutions\|consult)\|outsourc\|manpower`, OR enriched industry = Staffing and Recruiting / Human Resources Services. Classifier also returns `excluded` for these |
+| Accounting, audit and tax-advisory firms | They hire tax and finance staff for client work, not for their own finance function. Without this, they flood cell 4 | Formula: enriched industry = Accounting, OR company name matches `\b(KPMG\|Deloitte\|PwC\|PricewaterhouseCoopers\|EY\|Ernst\|Andersen\|BDO\|Grant Thornton\|Mazars\|Forvis\|Baker Tilly\|Crowe\|RSM\|SIAO\|Chartered Accountants)\b`. Classifier also returns `excluded` for them |
+| Duplo customers, open deals, companies contacted in the last 90 days | HubSpot is the source of truth (`gtm-system.md` step 2). Suppression window: 90 days, decided 2026-11-17 | HubSpot lookup on domain: lifecycle stage = customer, OR any open deal, OR last contacted date within 90 days |
+| Competitors: Bujeti, Flex Finance, Paystack, Moniepoint, accredited e-invoicing providers (SI/APP) | `competitors.md` | Formula: domain or company name in a blocklist built from `competitors.md` and the SI/APP list in `market.md` |
+| Government and public-sector employers | Not in the ICP (INFERRED) | Formula: enriched industry = Government Administration, OR name matches `\b(ministry\|federal\|state government\|commission\|authority\|local government)\b` (not "agency": that would catch agencies like Prunet Digital). Classifier also returns `excluded` |
+| Companies the segment classifier marks S5, `excluded` or `unclear` | Routing needs one of S1 to S4 | Signal 3 |
+| No fit evidence: no multi-location and no foreign-currency evidence (or an S2 without multi-location evidence) | `icp.md` priority rules: Fail "no evidence" | Formula on signals 4 and 5 |
 
 ---
 
@@ -62,10 +74,17 @@ Catalog match: "Hiring specific roles" (`workflow-anatomy.md`). Signal U2 (`sign
 | Domain | Employer name, resolved to a domain | Claygent |
 | Firmographics | Industry, headcount, country | Clay company enrichment |
 | Segment | Hard-enum classifier | Clay Use AI column, built with `/prompt-builder` |
-| Outlet count (S2 only) | Google Places API | Clay HTTP |
-| Relationship check | Customer, open deal, contacted | HubSpot lookup |
+| Outlet count (S2 only) | Google Places API, Text Search, query `{{company_name}} Nigeria` | Clay HTTP. One call returns up to 20 results, which is enough for the 10-or-more test. Count only results whose name contains the normalised company name, or whose website matches the company domain (same-name businesses otherwise inflate the count) |
+| Turnover | None in v1 | Not built (no source Clay can reach) |
+| Relationship check | Customer, open deal, last contacted within 90 days | HubSpot lookup on domain |
 | People | Champion and economic buyer | Clay Find People plus Claygent, into one shared People table |
-| Email | Waterfall: Prospeo, Icypeas, Leadmagic, Findymail, then Bounceban validation | Clay waterfall (PLAYBOOK; providers TO DECIDE) |
+| Email | Waterfall: Prospeo, Icypeas, Leadmagic, Findymail, then Bounceban validation | Clay waterfall (PLAYBOOK; providers TO DECIDE after the 20-company coverage test). Everything up to Find People can be built first |
+
+### Trigger table rules (n8n before the Clay webhook)
+
+- **Dedupe key:** the job post URL. A post re-scraped in a later weekly run updates its row instead of adding a new one.
+- **Posted date:** both boards show relative dates ("3 days ago", "2 weeks ago"). n8n converts them to an ISO date at scrape time: scrape date minus the stated days, weeks x 7 or months x 30. If the date can't be parsed, the row is held, not sent.
+- **Fields sent:** job URL, source board, employer name, job title, job description, location, posted date (ISO), scrape date.
 
 ---
 
@@ -74,11 +93,11 @@ Catalog match: "Hiring specific roles" (`workflow-anatomy.md`). Signal U2 (`sign
 | # | Signal | Role | How it's read | Output |
 |---|---|---|---|---|
 | 1 | Finance-role job post in Nigeria, last 90 days | trigger | Boolean. All three must be true:<br>- the title matches any role-family regex (signal 2)<br>- the location contains Nigeria or a Nigerian state<br>- the post is 90 days old or less | true / false |
-| 2 | Role family | router | Regex. The first match wins, in this order:<br>1. **Tax and e-invoicing:** title `tax\|VAT\|WHT\|compliance`, OR description `e-invoic\|NRS\|Merchant Buyer`<br>2. **Payables and treasury:** title `accounts payable\|payables\|AP \|treasury\|cash management\|disbursement\|reconciliation`<br>3. **Finance build-out:** title `accountant\|finance officer\|finance manager\|financial controller\|head of finance\|CFO\|finance director` | enum: `tax_einvoicing` / `payables_treasury` / `finance_buildout` |
-| 3 | Segment | router | Use AI classifier on industry and company description. Hard enum. S5 and unclear are excluded | enum: S1 / S2 / S3 / S4 / S5 / unclear |
-| 4 | Multi-location | context-clause (also an inclusion gate; never routes) | Count of outlets from Google Places (S2). Regex on the job description: `branch(es)?\|outlets?\|stores?\|depots?\|regions?\|locations` | Clusters: unknown / under 10 / 10 or more. Boolean `mentions_locations`. Copy mentions locations only if the cluster is "10 or more" or `mentions_locations` is true |
-| 5 | Foreign-currency flows | context-clause (also an inclusion gate; never routes) | Regex on the job description: `USD\|dollar\|FX\|foreign currency\|import\|export\|international (suppliers\|clients\|payments)` | boolean `mentions_fx` |
-| 6 | Finance hiring volume | context-clause (never routes) | Count of distinct finance-role posts from the same company within the window | Clusters: 1 / 2 or more, labelled `single_hire` / `team_growing`. Copy gets the label only, never the raw count |
+| 2 | Role family | router | Regex. The first match wins, in this order:<br>1. **Tax and e-invoicing:** title `\btax\b\|\bVAT\b\|\bWHT\b\|e-?invoic`, OR description `e-?invoic\|\bNRS\b\|Merchant Buyer Solution`. Bare "compliance" is not used: "Compliance Officer" is usually AML or regulatory work<br>2. **Payables and treasury:** title `accounts? payables?\|\bpayables\b\|treasury\|cash management\|disbursements?\|reconciliation`, OR title matches `\bAP\b` (case-sensitive)<br>3. **Finance build-out:** title `accountant\|accounts? (officer\|assistant\|executive\|supervisor\|clerk)\|head of accounts\|finance (officer\|manager\|analyst\|executive\|director\|lead)\|financial (controller\|analyst\|accountant)\|head of finance\|\bCFO\b\|finance (and\|&) admin\|bookkeeper\|accounts? receivables?\|credit control(ler)?`, OR title matches `\bAR\b` (case-sensitive)<br>Receivables and credit control sit in build-out, not payables: the payables copy is about paying suppliers, while the build-out angles (collections in cell 9) fit a receivables hire | enum: `tax_einvoicing` / `payables_treasury` / `finance_buildout` |
+| 3 | Segment | router | Use AI classifier on industry and company description. Hard enum. Returns `excluded` for staffing and recruitment firms, accounting, audit and tax-advisory firms, and government bodies. S5, `excluded` and `unclear` are dropped. Runs only after the cheap formula exclusions pass | enum: S1 / S2 / S3 / S4 / S5 / excluded / unclear |
+| 4 | Multi-location | context-clause (also an inclusion gate; required for S2; never routes) | Count of outlets from Google Places (S2, filtered as in Sources). Regex on the job description: `\b(branch(es)?\|outlets\|depots\|regions\|regional offices)\b\|\bstores\b(?! (officer\|keeper\|ledger\|account))\|multiple locations\|across (all )?(our )?(\w+ )?locations` | Clusters: unknown / under 10 / 10 or more. Boolean `mentions_locations`. Copy mentions locations only if the cluster is "10 or more" or `mentions_locations` is true |
+| 5 | Foreign-currency flows | context-clause (also an inclusion gate; never routes) | Regex on the job description: `\b(USD\|FX\|forex\|foreign currenc(y\|ies)\|dollars?\|domiciliary\|Form M\|letters? of credit\|importers?\|exporters?\|imports\|exports\|import dut(y\|ies))\b\|international (suppliers\|vendors\|clients\|customers\|payments\|transfers)`. Word boundaries stop "important" matching, and bare "export" is left out so "export reports to Excel" doesn't match. Check on 30 real posts before scaling; if it still over-matches, swap in a Use AI boolean | boolean `mentions_fx` |
+| 6 | Finance hiring volume | context-clause (never routes) | Clay "Lookup multiple rows" on the trigger table by company domain: count **distinct cleaned `role_title` values** that passed signal 1 within 90 days. The same role on both boards, or re-posted, counts once (dedupe key: job URL, then domain + cleaned title) | Clusters: 1 / 2 or more, labelled `single_hire` / `team_growing`. Copy gets the label only, never the raw count |
 
 Design notes:
 - Two routers, so 3 x 4 = 12 cells.
@@ -114,20 +133,17 @@ Design notes:
 | 3. Tax and e-invoicing, S3 logistics, ports and manufacturing | role_family = tax_einvoicing AND segment = S3 | They are adding tax capacity in a business that usually runs an ERP and pays many vendors. Compliance means connecting that ERP to the NRS through an accredited SI or APP [market]. | NRS clearance straight from the ERP they already run (SAP, Oracle, Microsoft Dynamics, QuickBooks [company]) through a licensed provider, without replacing the ERP. Vendor payments run on the same platform. |
 | 4. Tax and e-invoicing, S4 B2B services and SaaS | role_family = tax_einvoicing AND segment = S4 | They are adding tax capacity in a services firm that invoices corporate clients. Those clients need cleared invoices to claim input VAT [market], so invoice compliance now affects whether the firm gets paid. | Issuing NRS-compliant e-invoices to corporate clients and collecting payment in one place, without a heavy integration project ("No complex or heavy integrations to manage" [voice]). |
 | 5. Payables and treasury, S1 FMCG and distribution | role_family = payables_treasury AND segment = S1 | They are staffing the money-out and cash side of a business that pays many suppliers and distributors and holds money in several banks. | Paying suppliers in bulk and seeing cash across every bank from one place ("Control cash across every bank, account and entity" [voice]), without replacing their banks or ERP [company]. |
-| 6. Payables and treasury, S2 multi-location QSR and retail | role_family = payables_treasury AND segment = S2 | They are staffing vendor payments in a chain where every store generates its own vendor bills and approvals. | Vendor payments and approvals for every store run through one workflow with defined approval stages. Social proof: `{{social_proof_s2}}` (pending facts.md). |
+| 6. Payables and treasury, S2 multi-location QSR and retail | role_family = payables_treasury AND segment = S2 | They are staffing vendor payments in a chain where every store generates its own vendor bills and approvals. | Vendor payments and approvals for every store run through one workflow with defined approval stages. Social proof: `{{social_proof_s2}}`. |
 | 7. Payables and treasury, S3 logistics, ports and manufacturing | role_family = payables_treasury AND segment = S3 | They are staffing payouts in a business that pays many contractors, hauliers and vendors, some in foreign currency when `mentions_fx` is true. | Paying hundreds of contractors and vendors in one bulk run (up to 500 recipients [company]), reconciled automatically. When `mentions_fx` is true, local and foreign-currency payouts go in the same run. |
-| 8. Payables and treasury, S4 B2B services and SaaS | role_family = payables_treasury AND segment = S4 | They are bringing in someone to run payments in a services firm where a small team pays contractors, salaries and vendors, often approving them in chat. | Moving payment approvals into a defined workflow and paying contractors and salaries by bulk upload. When `mentions_fx` is true, overseas contractors are paid from the same place. Social proof: `{{social_proof_s4}}` (pending facts.md). |
+| 8. Payables and treasury, S4 B2B services and SaaS | role_family = payables_treasury AND segment = S4 | They are bringing in someone to run payments in a services firm where a small team pays contractors, salaries and vendors, often approving them in chat. | Moving payment approvals into a defined workflow and paying contractors and salaries by bulk upload. When `mentions_fx` is true, overseas contractors are paid from the same place. Social proof: `{{social_proof_s4}}`. |
 | 9. Finance build-out, S1 FMCG and distribution | role_family = finance_buildout AND segment = S1 | They are growing the finance team in a business that collects from many retailers and distributors and has to reconcile those collections. | Retailer collections land in dedicated virtual accounts and reconcile automatically, so the new team starts on that rather than on manual matching [company]. |
 | 10. Finance build-out, S2 multi-location QSR and retail | role_family = finance_buildout AND segment = S2 | They are growing the finance team in a chain where spending happens in every store. | Spend visibility across every store, with expense accounts and budgets per store or team, set up while the finance team is being built [company]. |
 | 11. Finance build-out, S3 logistics, ports and manufacturing | role_family = finance_buildout AND segment = S3 | They are growing the finance team in a business with local and international payments and an ERP. | One platform for local and international payments that syncs with the ERP, so the growing team doesn't reconcile across separate bank portals [company]. |
-| 12. Finance build-out, S4 B2B services and SaaS | role_family = finance_buildout AND segment = S4 | They are formalising finance in a growing services firm. A Duplo SaaS customer gave this stage's advice as "Invest in structure early." [customers] | Putting approvals, expense accounts and reconciliation in place while the finance function is being formalised. Social proof: `{{social_proof_s4}}` (pending facts.md). |
+| 12. Finance build-out, S4 B2B services and SaaS | role_family = finance_buildout AND segment = S4 | They are formalising finance in a growing services firm. A Duplo SaaS customer gave this stage's advice as "Invest in structure early." [customers] | Putting approvals, expense accounts and reconciliation in place while the finance function is being formalised. Social proof: `{{social_proof_s4}}`. |
 
 ### Same cell, two recipients
 
-The cell's angle stays the same for both. Only the framing changes, so no new axis is needed.
-
-- **Champion:** the day-to-day work (approvals, payouts, invoice clearance).
-- **Economic buyer:** the company-level view. That is compliance exposure in cells 1 to 4, and cost and visibility in cells 5 to 12.
+In v1, both recipients get the same copy for their cell (the approved copy has no persona variants). The economic buyer's sequence starts after the champion's (offset TO DECIDE), so the two don't land on the same day. A persona-specific framing line (day-to-day work for the champion; compliance exposure in cells 1 to 4 and cost and visibility in cells 5 to 12 for the economic buyer) is a v2 copy test.
 
 ### Niche-native check
 
@@ -140,7 +156,7 @@ The cell's angle stays the same for both. Only the framing changes, so no new ax
 ### Branch coverage
 
 - Cells 7 and 8 mention foreign currency only when `mentions_fx` is true.
-- Cells 2, 6 and 10 can always mention stores, because S2 inclusion requires multi-location evidence.
+- Cells 2, 6 and 10 can always mention stores, because S2 inclusion requires multi-location evidence (Places count of 10 or more, or `mentions_locations = true`). Foreign-currency evidence alone does not admit S2.
 - No cell uses `location_count` or `hiring_volume_cluster` as its angle. Both are context clauses only.
 - `{{social_proof_s1}}` to `{{social_proof_s4}}` come from facts.md, so every segment has a proof line. Logo-drop names (S1 and S3) prove usage only, never a result or a product.
 
@@ -151,11 +167,11 @@ The cell's angle stays the same for both. Only the framing changes, so no new ax
 | Variable | Source field | Exists in branches |
 |---|---|---|
 | `{{first_name}}` | People table: person first name (Find People or Claygent) | All |
-| `{{company_name}}` | Companies table: normalised company name | All |
-| `{{role_title}}` | Trigger table: job title, cleaned (no reference codes, no location suffix) | All |
+| `{{company_name}}` | Companies table: normalised company name. Formula: remove `\b(Plc\|Limited\|Ltd\.?\|Nigeria\|Nig\.?\|Holdings)\b` and trailing commas or dots, collapse spaces, trim. If the result is empty, use the enriched company name | All |
+| `{{role_title}}` | Trigger table: job title, cleaned. Formula, in order: remove bracketed text `\s*[\(\[].*?[\)\]]`; remove reference codes `\b(ref\|job id\|req)\b[\s:#.-]*\w+`; cut everything after ` - `, ` \| ` or `, ` when it names a place or work mode (`Lagos\|Abuja\|Port Harcourt\|Ibadan\|Kano\|Nigeria\|remote\|hybrid\|onsite`); trim. If the result is still over 60 characters, a Use AI column shortens it to the role name only | All |
 | `{{role_family}}` | Signal 2 enum | All. Routing only, never printed |
 | `{{segment}}` | Signal 3 enum | All. Routing only, never printed |
-| `{{recipient_persona}}` | People table: persona enum (champion / economic_buyer) from title match | All. Routing only, never printed |
+| `{{recipient_persona}}` | People table: persona enum (champion / economic_buyer) from the regexes in "Persona title match" (section 2) | All. Routing only, never printed |
 | `{{job_posted_date}}` | Trigger table: posted date | All. Freshness gate only, never printed |
 | `{{location_count_cluster}}` | Signal 4: label from the Google Places count (`10_plus`) | S2 only, when Places returns a count of 10 or more |
 | `{{mentions_locations}}` | Signal 4 boolean | All (may be false) |
@@ -165,6 +181,23 @@ The cell's angle stays the same for both. Only the framing changes, so no new ax
 | `{{social_proof_s2}}` | `context/messaging/facts.md`: Eat'N'Go, approved phrasing | Cells 2, 6, 10 |
 | `{{social_proof_s3}}` | `context/messaging/facts.md`: Maersk, DP World, Krones, logo-drop only (added 2026-11-12) | Cells 3, 7, 11 |
 | `{{social_proof_s4}}` | `context/messaging/facts.md`: Prunet Digital, PressOne Africa | Cells 4, 8, 12 |
+
+### Copy variables (Clay formula columns on the People table)
+
+Each is a formula that picks one approved line from the Copy section by its routing key. Every key combination has a line, so none can be empty.
+
+| Variable | Routing key | Source (Copy section) | Exists in branches |
+|---|---|---|---|
+| `{{e1l1}}` | `role_family` | Email 1, e1l1 (2 lines) | All |
+| `{{e1l2}}` | cell (`role_family` + `segment`); cells 7 and 8 also `mentions_fx` | Email 1, e1l2 (14 lines) | All |
+| `{{e1l3}}` | `role_family` | Email 1, e1l3 (3 lines) | All |
+| `{{social_proof}}` | `segment`: S1 = `{{social_proof_s1}}`, S2 = `_s2`, S3 = `_s3`, S4 = `_s4` | Email 1, social_proof (4 lines) | All |
+| `{{e2l1}}` | `role_family` | Email 2, e2l1 (3 lines) | All |
+| `{{e2l2}}` | `role_family`; finance build-out also `segment` (S4 vs S1 to S3) | Email 2, e2l2 (4 lines) | All |
+| `{{e3l1}}` | `role_family` | Email 3, e3l1 (3 lines) | All |
+| `{{dm1_line}}` | `role_family`; finance build-out also `hiring_volume_cluster` | LinkedIn DM1 (4 lines) | All |
+
+Set in the sequencer, not in Clay: `{{sender_signature}}` (per inbox), the Email 1 subject rotation, spintax lines and the static DM2.
 
 Rules:
 - If a field isn't delivered by the enrichment, copy can never say it.
@@ -177,7 +210,7 @@ Rules:
 **Periodicity:** always-on, weekly.
 - n8n runs the Apify scrapers weekly. Job posts are high velocity (`workflow-anatomy.md` periodicity table).
 - A post stays eligible for 90 days from its posted date.
-- A company re-enters only with a new qualifying post, after the suppression window (TO DECIDE).
+- A company re-enters only with a new qualifying post, and only after the 90-day suppression window (decided 2026-11-17).
 
 **Channel:** email and LinkedIn (`gtm-system.md` step 8).
 
@@ -185,7 +218,7 @@ Rules:
 |---|---|
 | Email | Instantly or PlusVibe (TO DECIDE). Valid, verified emails only. Catch-all policy TO DECIDE |
 | LinkedIn | Tool TO DECIDE (playbook example: HeyReach). Used alone when there's no valid email |
-| Sequence shape | 1. email<br>2. LinkedIn connect<br>3. email<br>4. LinkedIn DM<br>5. email<br>Day gaps TO DECIDE |
+| Sequence shape | Set in the Copy section:<br>- Email 1 on day 0; empty LinkedIn connect 1 to 2 days later<br>- Email 2 on day 3<br>- DM1 1 to 2 days after the connect is accepted; DM2 3 to 5 days after DM1, and only before Email 3<br>- Email 3 on day 10 |
 | Multi-threading | Champion first. The economic buyer starts after an offset (TO DECIDE). Up to one person per persona |
 | Stop rule | Any reply on any channel stops every step for that person. It then goes to reply handling (`gtm-system.md` step 9) |
 
@@ -403,3 +436,17 @@ Sample: Asking because I'm with Duplo, and 1,000+ businesses use us for this kin
 - Export for the sequencer (`sequencer-export.md`) once Instantly or PlusVibe is chosen.
 - Before launch: `/campaign-qa`, `/inbox-placement-test`, and user approval (`CLAUDE.md`).
 - Re-confirm the enterprise logos with Duplo before scaling sends (see the facts.md source note).
+- Before scaling past the demo table: run the 20-company Nigerian coverage test, then choose the email waterfall providers. Test the signal 2 and signal 5 regexes on 30 real Jobberman posts.
+
+## Amendments
+
+**2026-11-17: Clay-readiness review.** Copy unchanged.
+- User decisions: no headcount floor in v1; CEO, Founder or MD is the economic buyer only when no finance leader is found; suppression window 90 days.
+- Signal 2 regex: dropped bare "compliance" (misrouted AML roles to tax); `\bAP\b` and `\bAR\b` case-sensitive; added common Nigerian titles (Accounts Officer, Head of Accounts, Finance and Admin, Bookkeeper and others); receivables and credit control placed in finance build-out.
+- Signal 5 regex: word boundaries (stopped "important" matching), dropped bare "export", added Form M, letters of credit and domiciliary.
+- Signal 4 regex tightened; S2 now requires multi-location evidence.
+- Signal 6: distinct cleaned titles per domain via a Clay lookup, so cross-board and re-posted jobs count once.
+- Signal 3 enum gains `excluded`. New exclusion for accounting, audit and tax-advisory firms. Every exclusion now has a "How Clay reads it" column.
+- Turnover marked as not built in v1. Added persona title regexes, trigger table rules (dedupe key, posted-date parsing), Places name filtering, and cleaning formulas for `role_title` and `company_name`.
+- Variables contract now covers every copy variable (e1l1 to dm1_line, plus `social_proof` mapped by segment).
+- Stale text removed: old facts.md and positioning flags, "pending facts.md" in cells 6, 8 and 12, "Day gaps TO DECIDE". Persona framing note replaced: both recipients get the same copy in v1.
