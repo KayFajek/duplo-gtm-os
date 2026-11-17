@@ -1,6 +1,6 @@
 # W3: Finance, AP and tax hiring (workflow spec)
 
-**Status:** COPY-APPROVED 2026-11-12 (E1, E2, E3, DM1, DM2, plus the full-sequence review revisions). Structure approved 2026-11-12 and amended the same day to add `{{social_proof_s1}}` and `{{social_proof_s3}}`. Clay-readiness amendments 2026-11-17 (see "Amendments" at the end); copy unchanged. Sequencer export pending.
+**Status:** COPY-APPROVED 2026-11-12 (E1, E2, E3, DM1, DM2, plus the full-sequence review revisions). Structure approved 2026-11-12 and amended the same day to add `{{social_proof_s1}}` and `{{social_proof_s3}}`. Clay-readiness amendments and build-guide fixes 2026-11-17 (see "Amendments" at the end); copy unchanged. Sequencer export pending.
 
 This is workflow C from the 2026-11-12 proposal, built on signal U2 (tracker row W3 in `context/icp/signal-matrix.md`).
 
@@ -32,12 +32,12 @@ Catalog match: "Hiring specific roles" (`workflow-anatomy.md`). Signal U2 (`sign
 
 | Box | Rule | Source |
 |---|---|---|
-| Geo | Job location in Nigeria, and the company operates in Nigeria | `icp.md` (South Africa is out in v1) |
+| Geo | Job location in Nigeria, and the company operates in Nigeria. Post level: the location names Nigeria or a Nigerian state or city, OR it says only remote, hybrid or nothing and the post comes from Jobberman or MyJobMag (both Nigerian boards). Company level: at least one qualifying post names a Nigerian location, OR enriched HQ country = Nigeria. A company whose only posts are remote and whose HQ is outside Nigeria is out | `icp.md` (South Africa is out in v1); remote rule decided 2026-11-17 |
 | Segment | S1 FMCG and distribution, S2 multi-location QSR and retail, S3 logistics, ports and manufacturing, S4 B2B services and SaaS | `signal-matrix.md` Matrix 1 |
 | Fit evidence | At least one pattern from `icp.md` section 3B:<br>- multi-location: Places count of 10 or more (signal 4), or `mentions_locations = true`<br>- foreign-currency flows: `mentions_fx = true` (signal 5)<br>**S2 must have multi-location evidence.** Foreign-currency evidence alone does not admit an S2 company, because cells 2, 6 and 10 talk about stores.<br>Turnover (₦1bn or more) is not built in v1: there is no source Clay can reach for it (`icp.md` open questions) | `icp.md` sections 3B and 5 |
 | Size | No headcount floor in v1 (decided 2026-11-17). Fit evidence does the filtering. Headcount is kept as a field, not a gate | User decision; `icp.md` gives no floor |
 | Trigger | Job title matches a finance role family (signal 2), posted within 90 days | `gtm-system.md` step 1 |
-| Recipient | **Champion** and **economic buyer**, classified by the title regexes in "Persona title match" below.<br>CEO, Founder or Managing Director is the economic buyer **only when no CFO, Head of Finance, Finance Director or Financial Controller is found** at the company (decided 2026-11-17).<br>Never the person in the vacant role: exclude anyone whose cleaned title equals the cleaned `role_title`. The influencer is out of v1 | `personas.md`; `gtm-system.md` step 6 |
+| Recipient | **Champion** and **economic buyer**, classified by the title regexes in "Persona title match" below.<br>CEO, Founder or Managing Director is the economic buyer **only when no CFO, Head of Finance, Finance Director or Financial Controller is found** at the company (decided 2026-11-17).<br>Never the person in the vacant role: exclude anyone whose cleaned title equals the cleaned `role_title`.<br>Up to one person per persona, picked by the rank in "Persona title match" below.<br>**Still employed:** before any email lookup, each chosen recipient is re-checked (see Sources, "Still employed"). Only `YES` is contacted; on `NO` the next-ranked candidate is chosen and checked. The influencer is out of v1 | `personas.md`; `gtm-system.md` step 6; rank and still-employed check added 2026-11-17 |
 
 ### Persona title match
 
@@ -45,9 +45,19 @@ Catalog match: "Hiring specific roles" (`workflow-anatomy.md`). Signal U2 (`sign
 |---|---|---|
 | Economic buyer | `\bCFO\b\|chief financial officer\|head of finance\|finance director\|director,? (of )?finance\|financial controller\|\bVP,? finance` | `personas.md` |
 | Economic buyer (fallback only) | `\bCEO\b\|chief executive\|founder\|managing director` | `personas.md`; used only if no row above matches |
-| Champion | `operations (lead\|manager\|associate)\|finance operations\|treasury (manager\|analyst\|lead)\|head of treasury\|accounts payable (lead\|manager\|supervisor\|officer)\|\bAP (lead\|manager\|officer)\|head of accounts\|finance manager` (`\bAP` case-sensitive) | `personas.md` (testimonial titles plus INFERRED AP titles) |
+| Champion | `operations (lead\|manager\|associate)\|finance operations\|treasury (manager\|analyst\|lead)\|head of treasury\|accounts payable (lead\|manager\|supervisor\|officer)\|\bAP ([Ll]ead\|[Mm]anager\|[Oo]fficer)\|head of accounts\|finance manager` (the `\bAP (...)` part is a separate case-sensitive test, so "AP" must be capitals; everything else is case-insensitive) | `personas.md` (testimonial titles plus INFERRED AP titles) |
 
 Output: `recipient_persona` = `economic_buyer` / `champion` / none. "None" rows are dropped. Economic buyer wins if a title matches both.
+
+**Rank (when two people match one persona at the same company).** Lowest rank wins. On a tie, take the first person the search returned.
+
+| Persona | Rank 1 | Rank 2 | Rank 3 | Rank 4 |
+|---|---|---|---|---|
+| Economic buyer | `\bCFO\b\|chief financial officer` | `finance director\|director,? (of )?finance\|head of finance\|\bVP,? finance` | `financial controller` | |
+| Economic buyer (fallback) | `\bCEO\b\|chief executive` | `managing director` | `founder` | |
+| Champion | `treasury` | `accounts payable\|\bAP ([Ll]ead\|[Mm]anager\|[Oo]fficer)` (AP case-sensitive) | `finance operations\|head of accounts\|finance manager` | `operations (lead\|manager\|associate)` |
+
+Why this order (INFERRED): for the economic buyer, the most senior finance title owns the budget. For the champion, the titles closest to the payables, treasury and tax work in the trigger come first, and general operations titles come last because they are often not finance roles.
 
 ### Exclude
 
@@ -56,8 +66,8 @@ Output: `recipient_persona` = `economic_buyer` / `champion` / none. "None" rows 
 | Banks, microfinance banks, insurers, fintechs (S5) | Banks are a Duplo channel and also compete with it (`competitors.md`). S5 is on hold in v1 | Segment classifier (signal 3) = S5 |
 | Recruiters, staffing agencies, "confidential client" posts | The real employer can't be identified | Formula on the trigger row, before any paid column: employer name matches `confidential\|recruit\|staffing\|talent\|HR (services\|solutions\|consult)\|outsourc\|manpower`, OR enriched industry = Staffing and Recruiting / Human Resources Services. Classifier also returns `excluded` for these |
 | Accounting, audit and tax-advisory firms | They hire tax and finance staff for client work, not for their own finance function. Without this, they flood cell 4 | Formula: enriched industry = Accounting, OR company name matches `\b(KPMG\|Deloitte\|PwC\|PricewaterhouseCoopers\|EY\|Ernst\|Andersen\|BDO\|Grant Thornton\|Mazars\|Forvis\|Baker Tilly\|Crowe\|RSM\|SIAO\|Chartered Accountants)\b`. Classifier also returns `excluded` for them |
-| Duplo customers, open deals, companies contacted in the last 90 days | HubSpot is the source of truth (`gtm-system.md` step 2). Suppression window: 90 days, decided 2026-11-17 | HubSpot lookup on domain: lifecycle stage = customer, OR any open deal, OR last contacted date within 90 days |
-| Competitors: Bujeti, Flex Finance, Paystack, Moniepoint, accredited e-invoicing providers (SI/APP) | `competitors.md` | Formula: domain or company name in a blocklist built from `competitors.md` and the SI/APP list in `market.md` |
+| Duplo customers, open deals, companies contacted in the last 90 days | HubSpot is the source of truth (`gtm-system.md` step 2). Suppression window: 90 days, decided 2026-11-17 | HubSpot company lookup, matched on `domain`. Blocked if any of: `lifecyclestage` = `customer`; `hs_num_open_deals` > 0; `notes_last_contacted` within 90 days. These are HubSpot's standard company properties, not custom ones. If the portal has no `hs_num_open_deals`, use `num_associated_deals` > 0 and check those deals by hand during the test. A company HubSpot doesn't know is not blocked |
+| Competitors: Bujeti, Flex Finance, Paystack, Moniepoint, accredited e-invoicing providers (SI/APP): Interswitch, Redtech, DigiTax, Afri Invoice, Pillarcraft, Pronalytics, Remita | `context/positioning/competitors.md` | Lookup on domain against an Exclusions table built from `competitors.md` (competitors and the SI/APP providers) and the named customers in `case-studies.md` |
 | Government and public-sector employers | Not in the ICP (INFERRED) | Formula: enriched industry = Government Administration, OR name matches `\b(ministry\|federal\|state government\|commission\|authority\|local government)\b` (not "agency": that would catch agencies like Prunet Digital). Classifier also returns `excluded` |
 | Companies the segment classifier marks S5, `excluded` or `unclear` | Routing needs one of S1 to S4 | Signal 3 |
 | No fit evidence: no multi-location and no foreign-currency evidence (or an S2 without multi-location evidence) | `icp.md` priority rules: Fail "no evidence" | Formula on signals 4 and 5 |
@@ -71,13 +81,14 @@ Output: `recipient_persona` = `economic_buyer` / `champion` / none. "None" rows 
 | Trigger | Jobberman, accounting, auditing and finance category | Apify Jobberman scraper, run weekly by n8n into a Clay webhook table |
 | Trigger | MyJobMag (Nigeria, finance field) | Apify MyJobMag scraper, same pipe |
 | Trigger (backup) | LinkedIn Jobs | Clay "Find Jobs" (Nigerian coverage untested) |
-| Domain | Employer name, resolved to a domain | Claygent |
+| Domain | Employer name, resolved to a domain **once per employer**, not once per post | An Employers table, deduped on `employer_key` (the employer name cleaned as `company_name` in section 6, lowercased). Order: (1) Clay's company-name-to-domain enrichment; (2) Claygent only when (1) returns nothing or a company whose name doesn't match the employer. Claygent returns `high` / `low` / `none` confidence. Only `high` (or a domain from step 1 whose enriched name matches the employer) goes on. `low` goes to a manual review view and is never sent until someone confirms the domain. Posts look the domain up from the Employers table by `employer_key` |
 | Firmographics | Industry, headcount, country | Clay company enrichment |
 | Segment | Hard-enum classifier | Clay Use AI column, built with `/prompt-builder` |
 | Outlet count (S2 only) | Google Places API, Text Search, query `{{company_name}} Nigeria` | Clay HTTP. One call returns up to 20 results, which is enough for the 10-or-more test. Count only results whose name contains the normalised company name, or whose website matches the company domain (same-name businesses otherwise inflate the count) |
 | Turnover | None in v1 | Not built (no source Clay can reach) |
 | Relationship check | Customer, open deal, last contacted within 90 days | HubSpot lookup on domain |
 | People | Champion and economic buyer | Clay Find People plus Claygent, into one shared People table |
+| Still employed | Chosen recipients only (up to 2 per company) | Clay Enrich Person on the LinkedIn URL, then a formula: `YES` if the current role's company domain equals the company domain (or its company name matches `company_name`) and has no end date; `NO` if the current role is at another company; `REVIEW` if the enrichment returns no current role. Gate requires exactly `YES`. `REVIEW` rows go to a review view |
 | Email | Waterfall: Prospeo, Icypeas, Leadmagic, Findymail, then Bounceban validation | Clay waterfall (PLAYBOOK; providers TO DECIDE after the 20-company coverage test). Everything up to Find People can be built first |
 
 ### Trigger table rules (n8n before the Clay webhook)
@@ -92,7 +103,7 @@ Output: `recipient_persona` = `economic_buyer` / `champion` / none. "None" rows 
 
 | # | Signal | Role | How it's read | Output |
 |---|---|---|---|---|
-| 1 | Finance-role job post in Nigeria, last 90 days | trigger | Boolean. All three must be true:<br>- the title matches any role-family regex (signal 2)<br>- the location contains Nigeria or a Nigerian state<br>- the post is 90 days old or less | true / false |
+| 1 | Finance-role job post in Nigeria, last 90 days | trigger | Boolean. All three must be true:<br>- the title matches any role-family regex (signal 2)<br>- the location contains Nigeria or a Nigerian state or city, OR it says only remote, hybrid or nothing and the source board is Jobberman or MyJobMag (then the company-level Geo check in section 2 applies)<br>- the post is 90 days old or less | true / false |
 | 2 | Role family | router | Regex. The first match wins, in this order:<br>1. **Tax and e-invoicing:** title `\btax\b\|\bVAT\b\|\bWHT\b\|e-?invoic`, OR description `e-?invoic\|\bNRS\b\|Merchant Buyer Solution`. Bare "compliance" is not used: "Compliance Officer" is usually AML or regulatory work<br>2. **Payables and treasury:** title `accounts? payables?\|\bpayables\b\|treasury\|cash management\|disbursements?\|reconciliation`, OR title matches `\bAP\b` (case-sensitive)<br>3. **Finance build-out:** title `accountant\|accounts? (officer\|assistant\|executive\|supervisor\|clerk)\|head of accounts\|finance (officer\|manager\|analyst\|executive\|director\|lead)\|financial (controller\|analyst\|accountant)\|head of finance\|\bCFO\b\|finance (and\|&) admin\|bookkeeper\|accounts? receivables?\|credit control(ler)?`, OR title matches `\bAR\b` (case-sensitive)<br>Receivables and credit control sit in build-out, not payables: the payables copy is about paying suppliers, while the build-out angles (collections in cell 9) fit a receivables hire | enum: `tax_einvoicing` / `payables_treasury` / `finance_buildout` |
 | 3 | Segment | router | Use AI classifier on industry and company description. Hard enum. Returns `excluded` for staffing and recruitment firms, accounting, audit and tax-advisory firms, and government bodies. S5, `excluded` and `unclear` are dropped. Runs only after the cheap formula exclusions pass | enum: S1 / S2 / S3 / S4 / S5 / excluded / unclear |
 | 4 | Multi-location | context-clause (also an inclusion gate; required for S2; never routes) | Count of outlets from Google Places (S2, filtered as in Sources). Regex on the job description: `\b(branch(es)?\|outlets\|depots\|regions\|regional offices)\b\|\bstores\b(?! (officer\|keeper\|ledger\|account))\|multiple locations\|across (all )?(our )?(\w+ )?locations` | Clusters: unknown / under 10 / 10 or more. Boolean `mentions_locations`. Copy mentions locations only if the cluster is "10 or more" or `mentions_locations` is true |
@@ -102,6 +113,12 @@ Output: `recipient_persona` = `economic_buyer` / `champion` / none. "None" rows 
 Design notes:
 - Two routers, so 3 x 4 = 12 cells.
 - Tax and e-invoicing wins ties. Any post that touches e-invoicing goes down the deadline-aware route.
+- **Companies with several qualifying posts** (decided 2026-11-17). Routing is per company, so the posts are rolled up onto one company row:
+  - `role_family`: the same tie order across all the company's qualifying posts: tax and e-invoicing if any post is, else payables and treasury if any post is, else finance build-out.
+  - `role_title`: the cleaned title of the most recent qualifying post in that role family.
+  - `job_posted_date`: the most recent posted date among the qualifying posts.
+  - `mentions_fx` and `mentions_locations`: true if any qualifying post is true.
+  - The company re-enters only through a new qualifying post after the 90-day suppression window (section 7).
 
 ---
 
@@ -168,11 +185,11 @@ In v1, both recipients get the same copy for their cell (the approved copy has n
 |---|---|---|
 | `{{first_name}}` | People table: person first name (Find People or Claygent) | All |
 | `{{company_name}}` | Companies table: normalised company name. Formula: remove `\b(Plc\|Limited\|Ltd\.?\|Nigeria\|Nig\.?\|Holdings)\b` and trailing commas or dots, collapse spaces, trim. If the result is empty, use the enriched company name | All |
-| `{{role_title}}` | Trigger table: job title, cleaned. Formula, in order: remove bracketed text `\s*[\(\[].*?[\)\]]`; remove reference codes `\b(ref\|job id\|req)\b[\s:#.-]*\w+`; cut everything after ` - `, ` \| ` or `, ` when it names a place or work mode (`Lagos\|Abuja\|Port Harcourt\|Ibadan\|Kano\|Nigeria\|remote\|hybrid\|onsite`); trim. If the result is still over 60 characters, a Use AI column shortens it to the role name only | All |
+| `{{role_title}}` | Trigger table: job title, cleaned. Formula, in order: remove bracketed text `\s*[\(\[].*?[\)\]]`; remove reference codes `\b(ref\|job id\|req)\b[\s:#.-]*\w+`; cut everything after ` - `, ` \| ` or `, ` when it names a place or work mode (`Lagos\|Abuja\|Port Harcourt\|Ibadan\|Kano\|Nigeria\|remote\|hybrid\|onsite`); trim. If the result is still over 60 characters, a Use AI column shortens it to the role name only. For a company with several posts, the title of the most recent qualifying post in the company's role family (signals table, design notes) | All |
 | `{{role_family}}` | Signal 2 enum | All. Routing only, never printed |
 | `{{segment}}` | Signal 3 enum | All. Routing only, never printed |
 | `{{recipient_persona}}` | People table: persona enum (champion / economic_buyer) from the regexes in "Persona title match" (section 2) | All. Routing only, never printed |
-| `{{job_posted_date}}` | Trigger table: posted date | All. Freshness gate only, never printed |
+| `{{job_posted_date}}` | Trigger table: posted date (most recent qualifying post per company) | All. Freshness gate only, never printed |
 | `{{location_count_cluster}}` | Signal 4: label from the Google Places count (`10_plus`) | S2 only, when Places returns a count of 10 or more |
 | `{{mentions_locations}}` | Signal 4 boolean | All (may be false) |
 | `{{mentions_fx}}` | Signal 5 boolean | All (may be false). Used by cells 7 and 8 |
@@ -450,3 +467,13 @@ Sample: Asking because I'm with Duplo, and 1,000+ businesses use us for this kin
 - Turnover marked as not built in v1. Added persona title regexes, trigger table rules (dedupe key, posted-date parsing), Places name filtering, and cleaning formulas for `role_title` and `company_name`.
 - Variables contract now covers every copy variable (e1l1 to dm1_line, plus `social_proof` mapped by segment).
 - Stale text removed: old facts.md and positioning flags, "pending facts.md" in cells 6, 8 and 12, "Day gaps TO DECIDE". Persona framing note replaced: both recipients get the same copy in v1.
+
+**2026-11-17: fixes from the Clay build guide.** Copy unchanged. Defaults chosen by Claude on the user's instruction to fix the important issues; any of them can be overridden.
+- Multi-post companies: role family follows the tax > payables > build-out order across the company's posts; role title is from the most recent post in that family; posted date is the most recent (signals table, design notes; section 6).
+- One person per persona: rank order per persona added under "Persona title match"; ties go to the first search result.
+- Domains resolved once per employer through an Employers table (name-to-domain enrichment first, Claygent as fallback); `low` confidence goes to manual review (section 3).
+- E-invoicing provider exclusion now points to `context/positioning/competitors.md`, not `market.md`, and names the seven providers.
+- HubSpot properties named: `domain`, `lifecyclestage`, `hs_num_open_deals` (fallback `num_associated_deals`), `notes_last_contacted`.
+- Remote posts: count when they come from Jobberman or MyJobMag, but the company must then show a Nigerian post location or a Nigerian HQ (section 2, Geo; signal 1).
+- Still-employed check on chosen recipients before the email waterfall (Enrich Person plus a formula; only `YES` is contacted).
+- Still open: customer domains and Nigerian entities need Duplo to confirm; the segment prompt needs a `/prompt-builder` pass; sequencer, LinkedIn tool, email providers, catch-all policy and the economic buyer offset are TO DECIDE.

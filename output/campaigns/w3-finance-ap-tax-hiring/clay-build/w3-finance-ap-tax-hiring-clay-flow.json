@@ -1,0 +1,169 @@
+{
+  "title": "How the W3 finance hiring workflow moves through Clay",
+  "subtitle": "Each row is a table. Follow the numbers left to right. Paid steps only run on rows that passed every step before them.",
+  "lanes": [
+    {
+      "id": "jobs",
+      "name": "Job Posts",
+      "note": "one row per\nfinance job post"
+    },
+    {
+      "id": "emp",
+      "name": "Employers",
+      "note": "one row per\nemployer name"
+    },
+    {
+      "id": "co",
+      "name": "Companies",
+      "note": "one row per company"
+    },
+    {
+      "id": "excl",
+      "name": "Exclusions",
+      "note": "you upload it",
+      "dashed": true
+    },
+    {
+      "id": "ppl",
+      "name": "People",
+      "note": "one row per person.\nThe main table.",
+      "main": true
+    }
+  ],
+  "steps": [
+    {
+      "id": "x",
+      "n": "0",
+      "lane": "excl",
+      "col": 4,
+      "title": "Never contact",
+      "text": "Duplo, named customers, competitors, e-invoicing providers",
+      "cost": null
+    },
+    {
+      "id": "s1",
+      "n": "1",
+      "lane": "jobs",
+      "col": 1,
+      "title": "Load job posts",
+      "text": "25 Jobberman and MyJobMag posts (CSV now, n8n webhook later)",
+      "cost": "free"
+    },
+    {
+      "id": "s2",
+      "n": "2",
+      "lane": "jobs",
+      "col": 2,
+      "title": "Free post checks",
+      "text": "Clean title, role family, Nigeria or remote, 90 days, no recruiters",
+      "cost": "free"
+    },
+    {
+      "id": "s3",
+      "n": "3",
+      "lane": "emp",
+      "col": 3,
+      "title": "Find each domain once",
+      "text": "Name-to-domain first, Claygent only if no match",
+      "cost": "paid"
+    },
+    {
+      "id": "s4",
+      "n": "4",
+      "lane": "co",
+      "col": 4,
+      "title": "Each company once",
+      "text": "Posts rolled up. Not a customer, open deal or contacted in 90 days",
+      "cost": "free"
+    },
+    {
+      "id": "s5",
+      "n": "5",
+      "lane": "co",
+      "col": 5,
+      "title": "Enrich and classify",
+      "text": "Enrich Company, segment S1 to S4 (AI), store count for S2",
+      "cost": "paid"
+    },
+    {
+      "id": "s6",
+      "n": "6",
+      "lane": "co",
+      "col": 6,
+      "title": "Company gate",
+      "text": "In Nigeria, segment S1 to S4, FX or multi-location evidence",
+      "cost": "free"
+    },
+    {
+      "id": "s7",
+      "n": "7",
+      "lane": "ppl",
+      "col": 7,
+      "title": "Find the buyers",
+      "text": "People search at ready companies. Best-ranked champion and economic buyer",
+      "cost": "free"
+    },
+    {
+      "id": "s8",
+      "n": "8",
+      "lane": "ppl",
+      "col": 8,
+      "title": "Route to a cell",
+      "text": "Role family x segment = cells 1 to 12",
+      "cost": "free",
+      "highlight": true
+    },
+    {
+      "id": "s9",
+      "n": "9",
+      "lane": "ppl",
+      "col": 9,
+      "title": "Check, email, copy",
+      "text": "Still employed? Then find the email, write the lines, paused sequencer",
+      "cost": "paid"
+    }
+  ],
+  "arrows": [
+    {
+      "from": "s1",
+      "to": "s2"
+    },
+    {
+      "from": "s2",
+      "to": "s3",
+      "label": "each employer\nsent once"
+    },
+    {
+      "from": "s3",
+      "to": "s4",
+      "label": "domain back to posts,\neach company once"
+    },
+    {
+      "from": "x",
+      "to": "s4",
+      "label": "checked against",
+      "dashed": true
+    },
+    {
+      "from": "s4",
+      "to": "s5"
+    },
+    {
+      "from": "s5",
+      "to": "s6"
+    },
+    {
+      "from": "s6",
+      "to": "s7",
+      "label": "ready companies\nvia a view"
+    },
+    {
+      "from": "s7",
+      "to": "s8"
+    },
+    {
+      "from": "s8",
+      "to": "s9"
+    }
+  ]
+}
