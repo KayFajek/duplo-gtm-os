@@ -96,7 +96,7 @@ Tick these off **before** the build session. None of them should be done live.
 - [ ] **A Google Places API key.** In Google Cloud, enable **Places API (New)** and create an API key. Google bills Places calls on its own account, outside Clay. Part 6.4 uses it for S2 companies only.
 - [ ] **Email finder keys** (optional, Settings → Connections), if you'll use your own provider keys. Without them, Clay uses its own and charges Data Credits. The spec's provider order is still TO DECIDE (see Part 10).
 - [ ] **The spec is open** next to you: `output/campaigns/w3-finance-ap-tax-hiring/workflow-spec.md`. Sections 2 (who's in and out), 4 (signals), 5 (cells), 6 (variables) and Copy are what you're building.
-- [ ] **25 job posts in a CSV** (Part 2.1 shows the columns). Take them from one Apify run of the Jobberman or MyJobMag scraper.
+- [ ] **Choose where the 25 job posts come from** (Part 2): **Option A**, Clay's Find Jobs search (nothing to prepare, no tools outside Clay), or **Option B**, a CSV from one Apify run of the Jobberman or MyJobMag scraper (Part 2.2 shows the columns).
 - [ ] **The Exclusions CSV** is ready (Part 1 shows exactly what goes in it).
 - [ ] **Test size: 25 job posts.** You can add more later through the n8n webhook.
 
@@ -173,18 +173,73 @@ Where these names come from: customers from `context/docs/case-studies.md`; comp
 2. Upload `exclusions.csv`. Name the table `Exclusions`.
 3. Change the `Domain` column's type to **URL** (column header → Edit column → Data type).
 
-**Check:** 32 rows, 3 columns. Every filled-in domain is written plain.
+**Check:** 33 rows (Miva has two domains), 3 columns. Every filled-in domain is written plain. A ready-made file is next to this guide: `exclusions.csv`, with sources for each domain in `exclusions-sources.md`.
 **Cost:** free.
 
 ---
 
 ## Part 2. Load the job posts
 
-**Why:** this is the trigger (spec sections 1 and 3). In production, n8n runs the Apify scrapers weekly and sends each post into a Clay webhook. For the 25-post test you import the same columns as a CSV, so the table is identical when the webhook goes live. Importing is **free**. (Apify bills its scraper runs on its own account.)
+**Why:** this is the trigger (spec sections 1 and 3). Every later part reads the same column names, so pick **one** of the two ways below to fill the `Job Posts` table. Everything from Part 3 on is the same for both.
 
-### 2.1 Make the CSV
+| | **Option A: Clay Find Jobs** (2.1) | **Option B: board CSV or webhook** (2.2) |
+|---|---|---|
+| Where posts come from | LinkedIn job posts, searched inside Clay | Jobberman and MyJobMag, scraped outside Clay (Apify, then n8n) |
+| Tools outside Clay | None | Apify (bills on its own account) and n8n |
+| Company domain | Comes with each post, so most employers skip Part 4 | Not on the post: found in Part 4 |
+| Job description | **Not included.** You fetch it in Part 3.5a (paid, per passing post) | Included |
+| Recruiter filter in the search | None. Recruiters are removed for free in Part 3.4 | None. Same Part 3.4 checks |
+| Cost to load | Free (check your plan) | Free in Clay |
 
-From one Apify run, export 25 posts into `job-posts.csv` with exactly these columns (spec section 3, "Trigger table rules"):
+Option A is the simplest if you don't want to run scrapers. Note that the spec (section 3) names Jobberman and MyJobMag as the boards; LinkedIn via Find Jobs is a different board with different employers on it. See "Things the spec needs to fix".
+
+### 2.1 Option A: Clay Find Jobs
+
+**Step 1. Search.**
+
+1. In the workbook: **+ Add table** → **Find jobs** (it may sit under **Find companies** or the **Companies** category, labelled "Find Jobs" or "Jobs"). If you can't see it, search the source list for "jobs".
+2. Fill in the filters. Labels can differ slightly; use the closest one:
+   - **Job title** (keywords, any of): `accountant`, `accounts payable`, `payables`, `accounts officer`, `accounts receivable`, `treasury`, `cash management`, `reconciliation`, `tax`, `VAT`, `e-invoicing`, `finance officer`, `finance manager`, `finance analyst`, `financial controller`, `head of finance`, `head of accounts`, `CFO`, `bookkeeper`, `credit controller`. These are the words in spec signal 2, so anything they find has a chance of passing Part 3.2.
+   - **Location / country:** Nigeria.
+   - **Posted date:** within the last 90 days, or the closest option (spec signal 1). For the test, a shorter window like 30 days gives fresher posts.
+   - **Limit:** 25 (the test size).
+3. Click **Save to table** (or "Import" / "Continue"), choose **this workbook**, and name the table `Job Posts`.
+4. **Turn Auto-run OFF straight away**: open the table's settings (the ⚙ or "…" menu at the top of the table) → **Auto-update / Auto-run** → off. Do this before adding any column.
+
+**Step 2. Rename the columns to the names this guide uses.** Click each column header → **Edit column** → rename. Clay formulas follow a renamed column, so this is safe.
+
+| Find Jobs column (may differ slightly) | Rename to | Notes |
+|---|---|---|
+| Job Post LinkedIn URL (or "Job URL" / "URL") | `Job URL` | The dedupe key. Set its type to **URL** |
+| Company Name | `Employer Name` | Needed by the free recruiter and name checks in Part 3.4 |
+| Job Title | `Job Title` | Raw title |
+| Domain (or "Company Domain") | `Source Domain` | The employer's website. If it's blank on a row, Part 4 finds it |
+| Location (if there is one) | `Location` | See step 3 if there's no location column |
+| Posted Date (or "Posted At") | `Posted Date` | See step 3 for the format |
+| Recruiter LI URL | (leave as is) | Not used |
+
+**Step 3. Add the columns Find Jobs doesn't give you** (all formulas, free):
+
+| Column | Plain English | Formula |
+|---|---|---|
+| `Source Board` | Always the text LinkedIn | `"LinkedIn"` |
+| `Location` | **Only if Find Jobs gave no location column.** Always Nigeria, because the search was filtered to Nigeria | `"Nigeria"` |
+
+- **Posted Date format:** open 2 cells. If they look like `2026-11-03` or `2026-11-03T09:15:00Z`, you're done: Part 3.3 reads both. If they say "2 weeks ago", add a formula `Posted Date (ISO)` with the plain English *"Today minus the number of days, weeks x 7 or months x 30 in Posted Date, as YYYY-MM-DD"*, let the AI helper write it, check 3 rows by hand, and use `{{Posted Date (ISO)}}` wherever this guide says `{{Posted Date}}`.
+- **Job Description** is filled in later, by Part 3.5a, only for posts that pass the free checks.
+
+**Step 4. Dedupe.** Table settings → **Deduplicate** → choose `Job URL`.
+
+**Step 5. Later: weekly pulls.** Once the test works, check whether your plan lets the Find Jobs source **refresh on a schedule** (table settings or the source's "…" menu → schedule / auto-refresh). If it does, set it to weekly; with dedupe on `Job URL`, re-found posts don't create new rows. If it doesn't, re-run the search by hand each week. Keep Auto-run off on paid columns until you've reviewed a week's run.
+
+**Check:** about 25 rows; the columns `Job URL`, `Employer Name`, `Job Title`, `Source Domain`, `Location`, `Posted Date`, `Source Board` all exist; no duplicate Job URLs; most rows have a `Source Domain`.
+**Cost:** free in the test runs reported for this source. Watch the Actions counter before and after the search to confirm on your plan.
+
+### 2.2 Option B: board CSV (and later the n8n webhook)
+
+In production, n8n runs the Apify scrapers weekly and sends each post into a Clay webhook. For the 25-post test you import the same columns as a CSV, so the table is identical when the webhook goes live. Importing is **free**. (Apify bills its scraper runs on its own account.)
+
+**Step 1. Make the CSV.** From one Apify run, export 25 posts into `job-posts.csv` with exactly these columns (spec section 3, "Trigger table rules"):
 
 | Column | Example | Notes |
 |---|---|---|
@@ -196,31 +251,32 @@ From one Apify run, export 25 posts into `job-posts.csv` with exactly these colu
 | `Location` | Lagos, Nigeria | |
 | `Posted Date` | 2026-11-03 | **ISO date.** The boards show "2 weeks ago": convert it (scrape date minus days, weeks x 7 or months x 30). Leave out posts you can't date |
 | `Scrape Date` | 2026-11-17 | |
+| `Source Domain` | (leave empty) | Boards don't give a domain. The column only exists so later formulas work the same as Option A; Part 4 finds the domain |
 
 Pick posts from the board's accounting and finance category, so most of the 25 are real finance roles.
 
-### 2.2 Import it
+**Step 2. Import it.**
 
 1. In the workbook: **+ Add table** → **Import CSV**. Upload `job-posts.csv`. Name the table `Job Posts`.
 2. **Turn Auto-run OFF**: open the table's settings (the ⚙ or "…" menu at the top of the table) → find **Auto-update / Auto-run** → off. Do this before adding any column.
 3. Table settings → **Deduplicate** → choose `Job URL`.
 4. Change `Job URL`'s type to **URL**.
 
-### 2.3 Later: the n8n webhook
-
-When the n8n pipe is ready (not needed for the test):
+**Step 3. Later: the n8n webhook.** When the n8n pipe is ready (not needed for the test):
 1. In `Job Posts`: **+ Add source** (may be called "Import data" or "Add rows") → **Webhook**. Clay shows a webhook URL.
-2. Give the URL to whoever builds the n8n flow. n8n must send the same 8 fields with the same names.
+2. Give the URL to whoever builds the n8n flow. n8n must send the same 9 fields with the same names.
 3. Send 1 test post from n8n and check it lands in the right columns.
 
-**Check:** 25 rows, 8 columns, no duplicate Job URLs, every Posted Date looks like `2026-11-03`.
+**Check:** 25 rows, 9 columns, no duplicate Job URLs, every Posted Date looks like `2026-11-03`.
 **Cost:** free.
 
 ---
 
 ## Part 3. Free checks on each post
 
-**Why:** drop the posts we know are wrong **before** spending anything (spec section 2 and signals 1, 2, 4 and 5). Every column here is a formula (free).
+**Why:** drop the posts we know are wrong **before** spending anything (spec section 2 and signals 1, 2, 4 and 5). Every column here is free except 3.5a, which only Option A needs.
+
+> **Build order with Option A (Find Jobs):** 3.1, `Title Family` (3.2), 3.3, 3.4, 3.4b, 3.6, then 3.5a, then `Role Family` (3.2) and 3.5b. `Role Family` and 3.5b read `Job Description`, which only exists after 3.5a. With Option B, follow the parts in order.
 
 **How to add a formula column:** click **+ Add column** (right end of the table) → **Formula**. You can type the formula, or click **Use AI** inside the formula box and describe it in plain English. When the formula refers to another column, type `/` and pick the column from the list. Below, columns are written as `{{Column Name}}`. Keep each plain-English line as the column description.
 
@@ -296,6 +352,8 @@ From here on, every formula that needs the title uses `{{Role Title Final}}`.
 **Check:** a post dated 100 days ago → `Trigger?` false. A "Sales Manager" post → false. A Jobberman post with Location "Remote" → `In Nigeria?` true. A post with Location "Remote, Ghana" → false.
 
 > **Remote posts** (spec section 2, Geo): they pass here because both boards are Nigerian, but the company must later show a Nigerian post location or a Nigerian HQ (Part 7, `Operates in Nigeria?`).
+>
+> **Find Jobs (Option A):** `Source Board` is LinkedIn, which isn't a Nigerian board, so a LinkedIn post saying only "Remote" does **not** pass. That's on purpose: LinkedIn remote posts can be from anywhere. Posts with a Nigerian city or "Nigeria" in `Location` pass as normal. If you had to set `Location` to `"Nigeria"` in Part 2.1, every post passes this check, because the search itself was filtered to Nigeria.
 
 ### 3.4 Employer name checks (spec section 2, Exclude)
 
@@ -312,7 +370,50 @@ From here on, every formula that needs the title uses `{{Role Title Final}}`.
 ```
 - **Check:** "Confidential Employer" → recruiter. "KPMG Advisory Services" → advisory. "Federal Ministry of Finance" → government. "Prunet Digital Agency" → blank ("agency" is left out on purpose).
 
+#### 3.4b `Excluded Domain`: a blocklist that grows each week (free)
+
+**Why:** Find Jobs has no filter to leave out recruitment agencies, and some agencies have names that don't sound like agencies, so the name check above misses them. When a post arrives with a domain (Option A's `Source Domain`), it can be checked against `Exclusions` straight away, for free. This also stops Duplo's customers, competitors and e-invoicing providers at the post stage. With Option B, `Source Domain` is empty, so this lookup finds nothing and the same check happens later, in Part 5.3.
+
+1. In `Exclusions`, add a row for each agency you spot: Company Name, Domain (plain, like `example.com`), Type = `Recruiter`.
+2. In `Job Posts`: **+ Add column** → **Lookup single row in other table**. Table `Exclusions`, match column `Domain`, value `{{Source Domain}}`. Name it `Excluded Domain`. Run on all rows (free). Open a few `Source Domain` cells first: if they include `https://` or `www.`, the match fails, so match on the cleaned `Company Domain` instead (build its formula from 4.6 now; with no `Employer Domain` column yet, use `({{Source Domain}} || "")` in place of the first part).
+
+**First-run review (about 2 minutes):** sort `Job Posts` by `Employer Name` and read down the list. Every name you recognise as a recruiter, staffing firm or HR outsourcer goes into `Exclusions` as in step 1. Then re-run `Excluded Domain`. Every agency you add is dropped for free in every later run.
+
+**Check:** add one test row to `Exclusions` with the `Source Domain` of one post. That post's `Excluded Domain` fills in and its `Post Passes?` (3.6) turns false. Delete the test row.
+
 ### 3.5 Fit evidence words (signals 4 and 5)
+
+#### 3.5a `Job Description` for Find Jobs posts (Option A only, paid)
+
+**Why:** three checks read the job description: foreign currency (signal 5), multiple locations (signal 4) and the e-invoicing rule in `Role Family` (3.2). Find Jobs doesn't return a description. Without one, `Mentions FX?` and `Mentions Locations?` are always false, and Part 7 drops every S1, S3 and S4 company. So fetch the description, but only for posts that already passed every free check. **Skip 3.5a if you used Option B**: your CSV already has `Job Description`.
+
+Build `Post Passes?` (3.6) first, then come back here.
+
+1. **+ Add column** → **Claygent**. Name it `Description (web)`.
+2. Prompt:
+   > *Open this job post: {{Job URL}}. It is for "{{Job Title}}" at {{Employer Name}}.*
+   >
+   > *Return the full text of the job description exactly as written on the page: the responsibilities, requirements and any "about the company" text that belongs to this one job. Don't include other jobs, "similar jobs", ads or navigation text. Don't summarise or rewrite it.*
+   >
+   > *If the page won't open or asks you to sign in, search the web for the same job title and employer (for example on the company's careers page or another job board) and use that copy of the same job. If you can't find this exact job, return found: false and an empty description.*
+3. Output format: **JSON**, with exactly these fields:
+   - `found`: true or false
+   - `description`: text
+   - `source_url`: text (the page the text came from)
+4. **Run condition:** `{{Post Passes?}} === true`. (Clay rejects `!{{Job Description}}` here as a loop, because `Job Description` is built from this column. To avoid paying twice, run it only on rows whose `Job Description` is empty: filter the table, select those rows, and run the column on the selection.)
+5. Run on **2 to 3 posts**. Open each `Job URL` in your browser and compare: is it the same job, and is the whole description there? LinkedIn may block it; if all 3 come back `found: false`, see "When something goes wrong".
+6. Then add the formula column `Job Description` (Option A has no imported column by that name, so the formula can take it):
+
+| Column | Plain English | Formula |
+|---|---|---|
+| `Job Description` | The description from Description (web), or blank | `{{Description (web)}}?.description \|\| ""` |
+
+7. Run `Description (web)` on the rest of the passing posts.
+
+**Check:** every passing post has a `Job Description` or `found: false`. Note how many were `found: false`: those posts can only reach Part 7 as S2 chains with 10 or more Google Places results.
+**Cost:** Claygent, more per row than Use AI because it browses, on **passing posts only**. Read the counter on the 3-row test and multiply.
+
+#### 3.5b The two evidence formulas (both options)
 
 | Column | Plain English | Formula |
 |---|---|---|
@@ -323,10 +424,10 @@ From here on, every formula that needs the title uses `{{Role Title Final}}`.
 
 ### 3.6 `Post Passes?`
 
-- **Plain English:** *"True if Trigger is true and Name Exclusion is blank."*
+- **Plain English:** *"True if Trigger is true, Name Exclusion is blank and Excluded Domain found nothing."*
 - **Formula:**
 ```javascript
-{{Trigger?}} === true && !{{Name Exclusion}}
+{{Trigger?}} === true && !{{Name Exclusion}} && !{{Excluded Domain}}
 ```
 
 **Check:** sort by `Post Passes?`. Open every "false" row and make sure it deserves to be out. If a good row is false, fix the formula, not the row. Write down how many of the 25 pass.
@@ -338,24 +439,26 @@ From here on, every formula that needs the title uses `{{Role Title Final}}`.
 
 **Why:** job boards give an employer name, not a website. Every later check (exclusions, HubSpot, enrichment, people search) matches on **domain**. The spec (section 3, "Domain") says to find it **once per employer**, not once per post: an employer with three posts, or one that posts every week, is only paid for once. A small `Employers` table does that.
 
+> **With Option A (Find Jobs)**, most posts already have a `Source Domain`, so only the employers without one go through this part. The run condition in 4.2 does that for you. Build Part 4 anyway: it's how blank domains get filled.
+
 ### 4.1 `Employer Key` (in Job Posts, free)
 
 - **Plain English:** *"Employer Name without Plc, Limited, Ltd, Nigeria, Nig. or Holdings, without trailing commas or dots, spaces collapsed, lowercased."*
 - **Formula:**
 ```javascript
-({{Employer Name}} || "").replace(/\b(Plc|Limited|Ltd\.?|Nigeria|Nig\.?|Holdings)\b/gi, "").replace(/[\s,.]+$/, "").replace(/\s+/g, " ").trim().toLowerCase()
+({{Employer Name}} || "").replace(/\b(Plc|Limited|Ltd|Nigeria|Nig|Holdings)\b\.?/gi, "").replace(/[\s,.]+$/, "").replace(/\s+/g, " ").trim().toLowerCase()
 ```
-- **Check:** "Nestle Nigeria Plc" and "NESTLE NIGERIA PLC." both → "nestle".
+- **Check:** "Nestle Nigeria Plc" and "NESTLE NIGERIA PLC." both → "nestle". "Nazareth Fisheries LTD." → "nazareth fisheries".
 
 ### 4.2 Create the `Employers` table and send employers to it
 
 1. **+ Add table** → **Blank table**. Name it `Employers`. Add text columns `Employer Key`, `Employer Name`, `Job Title`, `Location`, `Job URL`.
 2. Table settings → **Deduplicate** → choose `Employer Key`. Turn **Auto-run off**.
 3. Back in `Job Posts`: **+ Add column** → **Send table data** → destination `Employers`. Map the five columns from the matching Job Posts columns.
-4. **Run condition:** `{{Post Passes?}} === true && !!{{Employer Key}}`
+4. **Run condition:** `{{Post Passes?}} === true && !!{{Employer Key}} && !{{Source Domain}}`
 5. Run on **1 row**, check it arrived, then run on all rows.
 
-**Check:** `Employers` has one row per employer, fewer or equal to the passing posts. The first post from each employer is the one kept: that's fine, Claygent only needs one example.
+**Check:** `Employers` has one row per employer without a source domain (Option B: every passing employer), fewer or equal to the passing posts. The first post from each employer is the one kept: that's fine, Claygent only needs one example.
 **Cost:** free.
 
 ### 4.3 `Domain (lookup)`: the cheap name-to-domain step
@@ -414,9 +517,17 @@ From here on, every formula that needs the title uses `{{Role Title Final}}`.
 ### 4.6 Bring the domain back to each post (in Job Posts, free)
 
 1. In `Job Posts`: **+ Add column** → **Lookup single row in other table** → table `Employers`, match `Employer Key` = `{{Employer Key}}`. Name it `Employer`.
-2. From one cell, **Add as column** `Company Domain` (type URL).
+2. From one cell, **Add as column** the employer's `Company Domain`, and name it `Employer Domain`.
+3. Add a plain **Text** column named `Domain Override`. Leave it empty. You only type in it when `Source Domain` is wrong (step 5).
+4. Add the formula below and set its type to **URL**:
 
-**Check:** two posts from the same employer show the same `Company Domain`.
+| Column | Plain English | Formula |
+|---|---|---|
+| `Company Domain` | Domain Override if filled, otherwise Source Domain, otherwise Employer Domain; lowercased, without https://, http://, www. or anything after the first slash | `({{Domain Override}} \|\| {{Source Domain}} \|\| {{Employer Domain}} \|\| "").toLowerCase().replace(/^https?:\/\//, "").replace(/^www\./, "").split("/")[0].trim()` |
+
+5. Read down `Company Domain` before Part 5. Find Jobs sometimes returns the domain of a link-in-bio page or an old address instead of the employer's site. In the first test run, one Dangote post came back as `linkbio.co` and Watu Credit as `watu.co.com` (which redirects to `watu.com`). For any row like that, type the employer's real domain into `Domain Override`. Only use a domain you have opened and confirmed.
+
+**Check:** two posts from the same employer show the same `Company Domain`, and none is a link-in-bio, job board or email-provider domain. With Option A, a post with `Source Domain` "https://www.acme.com/" shows `acme.com`.
 **Cost:** Part 4 in total: 1 name-to-domain run per employer, plus Claygent (more per row than Use AI, because it browses) only for employers the cheap step couldn't match. A new post from an employer already in `Employers` costs nothing.
 
 ---
@@ -505,7 +616,7 @@ A company HubSpot doesn't know comes back blank, so `HubSpot Block?` is false: t
 - **Plain English:** *"Employer Name without Plc, Limited, Ltd, Nigeria, Nig. or Holdings, without trailing commas or dots, spaces collapsed. If that leaves nothing, blank."*
 - **Formula:**
 ```javascript
-({{Employer Name}} || "").replace(/\b(Plc|Limited|Ltd\.?|Nigeria|Nig\.?|Holdings)\b/gi, "").replace(/[\s,.]+$/, "").replace(/\s+/g, " ").trim()
+({{Employer Name}} || "").replace(/\b(Plc|Limited|Ltd|Nigeria|Nig|Holdings)\b\.?/gi, "").replace(/[\s,.]+$/, "").replace(/\s+/g, " ").trim()
 ```
 - After Part 6.1, change it to fall back to the enriched name: `(…the formula above…) || {{Company Name (enriched)}}`.
 
@@ -1044,14 +1155,15 @@ LinkedIn (tool TO DECIDE): when chosen, push `First Name`, `LinkedIn Profile` an
 
 ## What it costs
 
-Free: the CSV imports, formulas, lookups, Send table data, the people search, views.
+Free: the CSV imports, the Find Jobs search (confirm on your plan, Part 2.1), formulas, lookups, Send table data, the people search, views.
 
 Paid, and only on rows that passed every check before it:
 
 | Step | Runs on | Rough cost |
 |---|---|---|
 | Role Title (AI) (3.1b, optional) | Posts whose cleaned title is over 60 characters | 1 Action + a small AI cost per post |
-| Domain (lookup) (4.3) | Each employer once (not each post) | About 1 Action per employer |
+| Description (web) Claygent (3.5a, Option A only) | Posts that passed every free check | More per row than Use AI (browses) |
+| Domain (lookup) (4.3) | Each employer once (not each post); with Option A, only employers Find Jobs gave no domain | About 1 Action per employer |
 | Domain (web) Claygent (4.4) | Only employers the cheap step couldn't match | More per row than Use AI (browses) |
 | HubSpot lookup (5.4) | Companies not on the Exclusions list | Depends on your plan: read the counter on 1 row |
 | Enrich Company (6.1) | Companies that passed the pre-check | 1 Action per company |
@@ -1063,9 +1175,11 @@ Paid, and only on rows that passed every check before it:
 | Email waterfall (10) | `Ready to Contact?` people only | Actions + Data Credits per provider step that runs |
 | Sequencer push (13) | Valid, matching emails only | 1 Action per lead |
 
-Outside Clay: Apify (scraper runs) and Google Places (per call) bill on their own accounts.
+Outside Clay: Google Places (per call) bills on its own account. With Option B, Apify (scraper runs) does too.
 
-**Example for the 25-post test** (made-up counts to show the arithmetic; yours will differ): say 18 posts pass Part 3, from 14 employers. Say the cheap domain step matches 10 of them and Claygent finds the other 4. Say 12 companies pass the pre-check, 2 of them need the Claygent segment fallback, 3 are S2, and 7 end up `Company Ready?`. Say 12 people are chosen (up to 2 per company) and all 12 are still employed. That's about 14 (Domain lookup) + 4 (Domain Claygent) + 12 (Enrich Company) + 12 (Segment AI) + 2 (Segment Claygent) + 3 (Places) + 12 (Enrich Person) + (12 x up to 4 waterfall steps) + 12 (push, on launch day only) ≈ **85 to 120 Actions**, plus the HubSpot lookups, a few Data Credits for emails and the AI costs. Claygent rows cost more than 1 Action each, so the real number may be higher.
+**Option A changes the example below:** you pay Claygent once per passing post for the description (18 posts in the example), but most employers come with a domain, so the domain steps (4.3, 4.4) shrink to the few without one.
+
+**Example for the 25-post test, Option B** (made-up counts to show the arithmetic; yours will differ): say 18 posts pass Part 3, from 14 employers. Say the cheap domain step matches 10 of them and Claygent finds the other 4. Say 12 companies pass the pre-check, 2 of them need the Claygent segment fallback, 3 are S2, and 7 end up `Company Ready?`. Say 12 people are chosen (up to 2 per company) and all 12 are still employed. That's about 14 (Domain lookup) + 4 (Domain Claygent) + 12 (Enrich Company) + 12 (Segment AI) + 2 (Segment Claygent) + 3 (Places) + 12 (Enrich Person) + (12 x up to 4 waterfall steps) + 12 (push, on launch day only) ≈ **85 to 120 Actions**, plus the HubSpot lookups, a few Data Credits for emails and the AI costs. Claygent rows cost more than 1 Action each, so the real number may be higher.
 
 Watch the Actions counter (top of Clay) before and after each paid step, and write the numbers down. That's your real cost per row.
 
@@ -1076,6 +1190,7 @@ Watch the Actions counter (top of Clay) before and after each paid step, and wri
 - [ ] Auto-run is **off** on every table.
 - [ ] Every paid column has a **run condition**.
 - [ ] Every paid column was tested on **1 row** (AI columns: 2 to 3 rows you could judge) and the cell was read before running more.
+- [ ] Option A only: every passing post has a `Job Description` or `found: false`, and `Exclusions` holds every recruiter spotted in the first-run review.
 - [ ] `Job Posts` has no duplicate Job URLs; `Employers` has no duplicate Employer Keys; `Companies` has no duplicate domains; `People` has no duplicate LinkedIn profiles.
 - [ ] No company is ready whose only posts are remote and whose HQ is outside Nigeria.
 - [ ] Every `Ready to Contact?` person has `Still Employed?` = YES.
@@ -1093,7 +1208,10 @@ Watch the Actions counter (top of Clay) before and after each paid step, and wri
 
 | What you see | Likely cause | Fix |
 |---|---|---|
-| Almost every post has `Trigger?` false | `Posted Date` isn't an ISO date, so `Days Since Posted` is blank | Fix the date column in the CSV (or in n8n) to `YYYY-MM-DD` |
+| Almost every post has `Trigger?` false | `Posted Date` isn't an ISO date, so `Days Since Posted` is blank | Fix the date column in the CSV (or in n8n) to `YYYY-MM-DD`. With Find Jobs, add `Posted Date (ISO)` (Part 2.1, step 3) |
+| Find Jobs posts with Location "Remote" all fail `In Nigeria?` | On purpose: LinkedIn isn't a Nigerian board (Part 3.3) | Nothing to fix. If many good posts are remote, raise it as a spec question |
+| `Description (web)` returns `found: false` on most posts | LinkedIn blocks the page, or the post has closed | Check 2 URLs in a private browser window. If LinkedIn needs a sign-in, those posts can't get FX or location evidence: ask for the spec change in "Things the spec needs to fix" (item 4), or use Option B |
+| A recruiter post passed `Post Passes?` | Its name doesn't sound like an agency, and its domain isn't in `Exclusions` yet | Add it to `Exclusions` with Type = Recruiter (Part 3.4b), re-run `Excluded Domain`. Part 6.2 and the segment AI also catch it later |
 | A finance post has a blank `Title Family` | Its title uses a word the regex doesn't know | Note the title. Don't edit the formula alone: add the word to spec signal 2 first, then the formula |
 | `Mentions FX?` is true on posts with no foreign currency | A word in the list is too broad for that post | Note the word and the post; the spec says to swap in a Use AI check if it keeps over-matching |
 | An employer has the wrong domain | Common company name, or a recruiter post | In `Employers`, type the right domain in `Domain Override` (or leave the employer out), then re-run the `Employer` lookup in `Job Posts` |
@@ -1122,3 +1240,6 @@ Still open:
 1. **Section 2, Exclude, customers:** HubSpot is the source of truth, but the Exclusions CSV also carries the publicly named customers. Several (MDS, IMG, SMT, Turret, and the Nigerian entities of Maersk, DP World, Krones and Heineken) need Duplo to confirm the exact company and domain.
 2. **Section 3, segment classifier:** the spec says to build it with `/prompt-builder`. This guide gives a draft prompt from the spec's segment definitions; run `/prompt-builder` on it and test on real companies before scaling.
 3. **Section 7, still TO DECIDE:** sequencer (Instantly or PlusVibe), LinkedIn tool, email providers and validator, catch-all policy, and the economic buyer's start offset. The build works up to Part 10 without them; Parts 10 and 13 need them before launch.
+4. **Section 3, job post source (added 2026-11-18):** the spec names Jobberman and MyJobMag via Apify. This guide adds Clay Find Jobs (LinkedIn posts) as Option A. The spec should say whether Find Jobs is an approved source, and how LinkedIn remote posts count (this guide drops them unless the location names Nigeria). Find Jobs gives no job description, so signals 4 and 5 depend on Part 3.5a fetching it from LinkedIn. If that's blocked, a proposed spec change is to also accept company-level FX and multi-location evidence from an AI read of the Enrich Company description (importer, exporter, branches, depots). Not approved yet.
+5. **Section 4, signal 2 (added 2026-11-18):** the title regex misses "Accounting Officer/Manager" and "Finance Specialist/Associate/Business Partner". Proposed: add `accounting (officer|manager|supervisor|lead|assistant|executive)` and `finance (specialist|associate|business partner)` to finance build-out. Not approved yet; Find Jobs returns more of these LinkedIn-style titles. Update 2026-11-19: the live W3 table now searches 46 title keywords (these plus Finance Analyst, Finance Executive, Account Officer and others), with no description-keyword filter, and its `Title Family` also accepts "Account Officer" and "Account Assistant" (the Nigerian name for an accounts role). This took the test from 14 to 28 in-scope companies. The spec should adopt or reject this.
+6. **Found in the live build (2026-11-20), see `README.md` in this folder:** the test build accepts company-level fit evidence (from `Segment (AI)` and `Segment (web)`), widens the persona title rules (finance, business or regional controller, treasury officer, accounts manager count; assistants and non-finance operations do not), adds a Claygent people fallback for both personas, and an employment web check when Enrich Person returns nothing. Two practical facts for this guide: Enrich Company takes the company LinkedIn URL (Find Jobs gives it as `company_url`), not the domain; and `Qualifying Posts` must keep only the fields the roll-ups need, because full post rows exceed Clay's cell size limit. 5.4 HubSpot and 6.4 Places were not built (tools not connected). The spec should adopt or reject each.

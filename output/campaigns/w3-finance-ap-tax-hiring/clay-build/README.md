@@ -1,0 +1,73 @@
+# W3 Clay build: finance, AP and tax hiring (Nigeria)
+
+Test build of [workflow-spec.md](../workflow-spec.md), following [the build guide](w3-finance-ap-tax-hiring-clay-build-guide.md) and its [flow diagram](w3-finance-ap-tax-hiring-clay-flow.png). Built 2026-11-18 to 2026-11-20.
+
+**Clay workbook:** https://app.clay.com/workspaces/1090253/workbooks/wb_0tonznk9eCaAawxD7mq
+(View access for reviewers is given from the workbook's Share button.)
+
+No lead data is kept in this repo: no exports, no names, no emails. The counts below are read from the live tables.
+
+## Tables
+
+| Table | One row per | Rows | Auto-run |
+|---|---|---|---|
+| Finance Leadership, Accounting, Nigeria (Job Posts) | job post from Clay Find Jobs | 84 | off |
+| exclusions | excluded company, matched on domain | 64 | off |
+| Employers | employer with no domain on its post | 4 | off |
+| Companies | company domain | 40 | off |
+| People | person (Find People search plus Claygent fallback) | 75 | off |
+
+## Funnel
+
+| Step | Count |
+|---|---|
+| Find Jobs search, Nigeria, last 90 days | 77 posts (first search), 120 (widened titles) |
+| Posts imported | 84 |
+| Posts that pass the free checks (`Post Passes?`) | 40 |
+| Companies created from passing posts | 40 rows, 27 in scope after exclusions |
+| Companies through the company gate (`Company Ready?`) | 15 |
+| People found (Find People 70, Claygent fallback 5 after dedupe) | 75 |
+| Candidates (right persona, ready company, not the vacant role, still employed) | 41 |
+| Recipients (one economic buyer and one champion per company, max) | 20 |
+| Ready to Contact | 20 |
+| Verified work emails on the company domain (Send Ready) | 6 of 20 (30%) |
+| Recorded "not found" (LinkedIn only, spec section 7) | 14 |
+
+Segments of the 27 in-scope companies: S1 5, S2 2, S3 10, S4 3, S5 2, excluded 1, unclear 4. Cells of the 20 ready people: 1 (2), 3 (4), 9 (3), 11 (9), 12 (2).
+
+## Cost per paid step
+
+Read from Clay's cell cost data on 2026-11-20 (`print_cost_report`). Free steps (search, imports, formulas, lookups, Send table data) are not listed.
+
+| Table (Clay credits, table total) | Column | Runs | Cost (USD, Clay's figure) |
+|---|---|---|---|
+| Job Posts (96.9) | Description (Web), Claygent | 51 | $3.14 |
+| Employers (7.6) | Domain (web), Claygent | 4 | $0.22 |
+| Companies (79.7) | Finance Ops Person (web), Claygent | 9 | $1.05 |
+| | Finance Leader (web), Claygent | 7 | $0.75 |
+| | Segment (web), Claygent fallback | 16 | $0.65 |
+| | Enrich Company | 27 | $0.19 |
+| | Segment (AI), Use AI gpt-4.1-mini | 27 | $0.08 |
+| People (38.8) | Enrich Person | 21 | $0.15 |
+| | Find Work Email (Prospeo) | 20 | $0.14 |
+| | Find Work Email (Findymail) | 16 | $0.11 |
+| | Still Employed (web), Claygent | 1 | $0.07 |
+| | Find Work Email (LeadMagic) | 16 | $0.07 |
+| | Find Work Email (Icypeas) | 18 | $0.05 |
+| **Total** | | | **223.0 credits, $6.65** |
+
+Clay reports credits per table and dollars per column, so per-column credits are not shown. Job Posts includes 10 descriptions run by hand before the API build and 2 re-runs. Cost per ready person: about 11 credits ($0.33). Cost per verified email: about 37 credits ($1.11).
+
+## Not built yet (tool not connected)
+
+- **5.4 HubSpot check** (customers, open deals, contacted in the last 90 days): HubSpot is not connected in Clay. `Pre-check OK?` runs without it.
+- **6.4 Google Places** store count for S2: no Google Places API key. S2 fit evidence uses post and company evidence only.
+- **Part 11 copy formulas and Part 13 sequencer**: stretch steps, not started.
+
+## Where this build departs from the spec (needs a spec decision)
+
+1. **Company-level fit evidence.** `Fit Evidence?` also accepts multi-location or foreign-currency evidence found in the company's own description or website (`Segment (AI)` and `Segment (web)`), not only in the job post. Post evidence alone passed 5 of 27 companies.
+2. **Wider Find Jobs titles** (46 keywords, no description keyword filter) and "Account Officer" in `Title Family`.
+3. **Persona rules widened**: finance or business or regional controller, treasury officer and accounts manager count; assistants and non-finance operations (people, IT, security, marketing, supply chain) do not.
+4. **Claygent people fallback** looks for both personas (finance leader and finance operations person) at ready companies with nobody found.
+5. **Employment check fallback**: `Still Employed (web)` runs only when Enrich Person returns nothing.

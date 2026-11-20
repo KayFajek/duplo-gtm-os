@@ -46,7 +46,7 @@
       "lane": "jobs",
       "col": 1,
       "title": "Load job posts",
-      "text": "25 Jobberman and MyJobMag posts (CSV now, n8n webhook later)",
+      "text": "25 posts: Clay Find Jobs, or a Jobberman / MyJobMag CSV",
       "cost": "free"
     },
     {
@@ -54,9 +54,9 @@
       "n": "2",
       "lane": "jobs",
       "col": 2,
-      "title": "Free post checks",
-      "text": "Clean title, role family, Nigeria or remote, 90 days, no recruiters",
-      "cost": "free"
+      "title": "Post checks",
+      "text": "Title, Nigeria, 90 days, no recruiters. Find Jobs: fetch description",
+      "cost": "paid"
     },
     {
       "id": "s3",

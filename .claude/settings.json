@@ -1,5 +1,6 @@
 {
   "enabledPlugins": {
-    "miro@miro-ai": true
+    "miro@miro-ai": true,
+    "clay@clay-plugins": true
   }
 }
