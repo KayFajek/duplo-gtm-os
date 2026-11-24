@@ -58,9 +58,14 @@ Read from Clay's cell cost data on 2026-11-20 (`print_cost_report`). Free steps 
 
 Clay reports credits per table and dollars per column, so per-column credits are not shown. Job Posts includes 10 descriptions run by hand before the API build and 2 re-runs. Cost per ready person: about 11 credits ($0.33). Cost per verified email: about 37 credits ($1.11).
 
+## HubSpot check (added 2026-11-24)
+
+- **5.4 HubSpot check** built on Companies: `HubSpot Lookup` (HubSpot "Look up object", Company, filter Company Domain Name = `Company Domain`, run only when `Exclusion Match` is empty), then `HubSpot Lifecycle`, `HubSpot Last Contacted`, `HubSpot Open Deals` and `HubSpot Block?` (customer, open deal above 0, or contacted in the last 90 days). `Pre-check OK?` now includes `HubSpot Block? !== true` (guide 5.7).
+- Result: 27 companies looked up, 0 found in HubSpot, 0 blocked; `Company Ready?` unchanged at 15. The connected HubSpot portal holds 1 company today (HubSpot's own sample record), so the check will start blocking once Duplo's real customers and deals are in that portal. Cost: 0 Clay credits.
+- The block formula was checked against that sample record (last contacted 2026-11-21): blocked = true. A company HubSpot does not know: false.
+
 ## Not built yet (tool not connected)
 
-- **5.4 HubSpot check** (customers, open deals, contacted in the last 90 days): HubSpot is not connected in Clay. `Pre-check OK?` runs without it.
 - **6.4 Google Places** store count for S2: no Google Places API key. S2 fit evidence uses post and company evidence only.
 - **Part 11 copy formulas and Part 13 sequencer**: stretch steps, not started.
 
