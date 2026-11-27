@@ -64,9 +64,15 @@ Clay reports credits per table and dollars per column, so per-column credits are
 - Result: 27 companies looked up, 0 found in HubSpot, 0 blocked; `Company Ready?` unchanged at 15. The connected HubSpot portal holds 1 company today (HubSpot's own sample record), so the check will start blocking once Duplo's real customers and deals are in that portal. Cost: 0 Clay credits.
 - The block formula was checked against that sample record (last contacted 2026-11-21): blocked = true. A company HubSpot does not know: false.
 
-## Not built yet (tool not connected)
+## S2 outlet count (added 2026-11-24, replaces guide 6.4 Google Places)
 
-- **6.4 Google Places** store count for S2: no Google Places API key. S2 fit evidence uses post and company evidence only.
+- No Google Places key, so S2 companies get a Claygent outlet count instead: `Outlet Count (web)` (customer-facing locations in Nigeria from the company website, Google Maps listings and news; returns null rather than guessing, with the source URL), then `Outlet Count` and `Location Count Cluster` (10_plus, under_10, unknown).
+- `Fit Evidence?` for S2: Location Count Cluster is 10_plus, or a post mentions locations, or (only when the count is unknown) the company-level multi-location evidence is yes. A firm count under 10 now overrides the AI's multi-location answer.
+- Result: Hotel Capitol 1 location (stays dropped). GidiStays: the Claygent found no list, so a manual override of 11 units (Outlet Count Override, sourced from its website and guest reviews, checked 2026-11-24) puts it at 10_plus. `Company Ready?` unchanged at 15. Cost: about 1.8 credits for 2 companies.
+
+## Not built yet
+
+- **Google Places** (guide 6.4) can still replace the Claygent count later if S2 grows; it needs a Google Places API key.
 - **Part 11 copy formulas and Part 13 sequencer**: stretch steps, not started.
 
 ## Where this build departs from the spec (needs a spec decision)

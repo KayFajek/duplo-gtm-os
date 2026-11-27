@@ -8,6 +8,8 @@ Key context files:
 - `context/icp/personas.md`: champion, economic buyer and influencer personas. Read before any copy.
 - `context/icp/signal-matrix.md`: segments x personas with angles, buying signals scored, build-first list and workflow tracker. Read before choosing or building a workflow.
 - `context/docs/gtm-system.md`: end-to-end outbound system (12 steps, tools, decisions, open decisions). Read before building or changing any part of the outbound motion.
+- `context/docs/inbound-system.md`: inbound demo request to deal (HubSpot form, Clay ICP check, Workflow 1 Lead to MQL, Workflow 2 MQL to SQL and deal, pipeline, owners, test evidence). Built 2026-11-27. Read before changing HubSpot lifecycle, pipeline or inbound routing.
+- `knowledge-base/learnings/2026-11-inbound-demo-build.md`: what broke in the inbound build and how to avoid it.
 - `context/docs/research/`: `company.md`, `customers.md`, `competitors.md`, `market.md`, `signals.md`, `voice.md` (raw research, sourced and dated 2026-11-12).
 - `context/positioning/value-proposition.md`: job, pain, gain and proof per persona.
 - `context/positioning/positioning.md`: category, target, alternative, unique value, proof, positioning statement.

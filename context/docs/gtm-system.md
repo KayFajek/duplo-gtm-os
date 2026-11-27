@@ -1,6 +1,7 @@
 # Duplo outbound GTM system
 
 Status: v1 design, 2026-11-12. Nothing here is built or live yet.
+Inbound (demo request to deal) is documented separately in [inbound-system.md](inbound-system.md), built and tested 2026-11-27. Outbound replies that book a meeting join that lifecycle and pipeline at SQL.
 Built from: `context/icp/icp.md`, `context/icp/personas.md`, `context/icp/signal-matrix.md` (and the research behind them), the stack in `CLAUDE.md`, and the playbooks in `knowledge-base/playbooks/`.
 
 Tool labels:
@@ -325,6 +326,8 @@ Every Fail is kept with its reason, so the weekly loop can see which rules cut t
 **What happens.** HubSpot holds every company, contact and deal the system touches, so attribution survives after the Clay tables are archived.
 
 **Tools.** HubSpot (STACK). Clay exports company and contact rows on enrollment, and n8n syncs reply events.
+
+**Built so far (2026-11-27).** Lifecycle stages, the deal pipeline, the `icp_fit` and `icp_reason` contact properties, and Workflows 1 and 2 exist for inbound. See [inbound-system.md](inbound-system.md). Outbound uses the same pipeline and lifecycle.
 
 **Properties to write.** All are new custom properties (INFERRED design):
 
