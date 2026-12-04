@@ -1,0 +1,578 @@
+{
+  "name": "Duplo · Leads · Clay to Sheet",
+  "nodes": [
+    {
+      "id": "0b1c2d3e-4f50-4a61-8b72-9c83d4e5f601",
+      "name": "Clay row arrives",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "1c2d3e4f-5061-4b72-8c83-9d94e5f60712",
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "clay-leads",
+        "options": {}
+      },
+      "notes": "Receives one Clay row as POST JSON: first_name, last_name, job_title, company, email, linkedin_url, fit_score. Clay leaves out empty fields."
+    },
+    {
+      "id": "2d3e4f50-6172-4c83-9d94-aea5f6071823",
+      "name": "Drop repeat rows",
+      "type": "n8n-nodes-base.removeDuplicates",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "operation": "removeItemsSeenInPreviousExecutions",
+        "logic": "removeItemsWithAlreadySeenKeyValues",
+        "dedupeValue": "={{ String($json.body.linkedin_url || $json.body.email || (($json.body.first_name ?? '') + ' ' + ($json.body.last_name ?? '') + ' ' + ($json.body.company ?? ''))).trim().toLowerCase() }}",
+        "options": {}
+      },
+      "notes": "Drops a person already logged by an earlier run (same LinkedIn URL, else email, else name and company), so re-running the Clay column does not duplicate rows. Only active-workflow runs are remembered."
+    },
+    {
+      "id": "3e4f5061-7283-4d94-aea5-bfb607182934",
+      "name": "Has score, email and company?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "d1000001-0000-4000-8000-000000000001",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              },
+              "leftValue": "={{ $json.body.fit_score !== undefined && $json.body.fit_score !== null && String($json.body.fit_score).trim() !== '' && Number($json.body.fit_score) >= 0 && Number($json.body.fit_score) <= 100 }}",
+              "rightValue": ""
+            },
+            {
+              "id": "d1000001-0000-4000-8000-000000000002",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              },
+              "leftValue": "={{ String($json.body.email ?? '').trim() }}",
+              "rightValue": "@"
+            },
+            {
+              "id": "d1000001-0000-4000-8000-000000000003",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              },
+              "leftValue": "={{ String($json.body.company ?? '').trim() }}",
+              "rightValue": ""
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "notes": "True only if fit_score is a number from 0 to 100 (text like \"85\" counts), email contains @ (Clay sends \"none\" when there is no work email) and company is filled. Anything missing goes to review; no score is guessed."
+    },
+    {
+      "id": "4f506172-8394-4ea5-bfb6-c0c718293a45",
+      "name": "Score 70 or more?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        700,
+        -120
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "d1000001-0000-4000-8000-000000000004",
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              },
+              "leftValue": "={{ Number($json.body.fit_score) }}",
+              "rightValue": 70
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "notes": "Routing rule: fit_score 70 or higher is hot, lower is other."
+    },
+    {
+      "id": "50617283-94a5-4fb6-80c7-d1d8293a4b56",
+      "name": "Leads tab: hot",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        960,
+        -220
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "parameters": {
+        "resource": "sheet",
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Leads"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "first_name": "={{ $json.body.first_name ?? '' }}",
+            "last_name": "={{ $json.body.last_name ?? '' }}",
+            "job_title": "={{ $json.body.job_title ?? '' }}",
+            "company": "={{ $json.body.company ?? '' }}",
+            "email": "={{ $json.body.email ?? '' }}",
+            "linkedin_url": "={{ $json.body.linkedin_url ?? '' }}",
+            "fit_score": "={{ $json.body.fit_score ?? '' }}",
+            "route": "hot",
+            "reasons": "={{ 'Fit score ' + Number($json.body.fit_score) + ', 70 or more' }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "first_name",
+              "displayName": "first_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "last_name",
+              "displayName": "last_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "job_title",
+              "displayName": "job_title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "company",
+              "displayName": "company",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "linkedin_url",
+              "displayName": "linkedin_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "fit_score",
+              "displayName": "fit_score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "route",
+              "displayName": "route",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "reasons",
+              "displayName": "reasons",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            }
+          ]
+        },
+        "options": {
+          "useAppend": true
+        }
+      },
+      "notes": "Appends the hot lead to the Leads tab with route hot and the reason."
+    },
+    {
+      "id": "61728394-a5b6-40c7-91d8-e2e93a4b5c67",
+      "name": "Leads tab: other",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        960,
+        -20
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "parameters": {
+        "resource": "sheet",
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Leads"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "first_name": "={{ $json.body.first_name ?? '' }}",
+            "last_name": "={{ $json.body.last_name ?? '' }}",
+            "job_title": "={{ $json.body.job_title ?? '' }}",
+            "company": "={{ $json.body.company ?? '' }}",
+            "email": "={{ $json.body.email ?? '' }}",
+            "linkedin_url": "={{ $json.body.linkedin_url ?? '' }}",
+            "fit_score": "={{ $json.body.fit_score ?? '' }}",
+            "route": "other",
+            "reasons": "={{ 'Fit score ' + Number($json.body.fit_score) + ', below 70' }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "first_name",
+              "displayName": "first_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "last_name",
+              "displayName": "last_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "job_title",
+              "displayName": "job_title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "company",
+              "displayName": "company",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "linkedin_url",
+              "displayName": "linkedin_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "fit_score",
+              "displayName": "fit_score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "route",
+              "displayName": "route",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "reasons",
+              "displayName": "reasons",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            }
+          ]
+        },
+        "options": {
+          "useAppend": true
+        }
+      },
+      "notes": "Appends the lead to the Leads tab with route other and the reason."
+    },
+    {
+      "id": "728394a5-b6c7-41d8-a2e9-f3fa4b5c6d78",
+      "name": "Leads tab: review",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        960,
+        200
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "parameters": {
+        "resource": "sheet",
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Leads"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "first_name": "={{ $json.body.first_name ?? '' }}",
+            "last_name": "={{ $json.body.last_name ?? '' }}",
+            "job_title": "={{ $json.body.job_title ?? '' }}",
+            "company": "={{ $json.body.company ?? '' }}",
+            "email": "={{ $json.body.email ?? '' }}",
+            "linkedin_url": "={{ $json.body.linkedin_url ?? '' }}",
+            "fit_score": "={{ $json.body.fit_score ?? '' }}",
+            "route": "review",
+            "reasons": "={{ 'Missing or invalid: ' + [ ($json.body.fit_score !== undefined && $json.body.fit_score !== null && String($json.body.fit_score).trim() !== '' && Number($json.body.fit_score) >= 0 && Number($json.body.fit_score) <= 100) ? '' : 'fit_score', String($json.body.email ?? '').includes('@') ? '' : 'email', String($json.body.company ?? '').trim() ? '' : 'company' ].filter(Boolean).join(', ') }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "first_name",
+              "displayName": "first_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "last_name",
+              "displayName": "last_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "job_title",
+              "displayName": "job_title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "company",
+              "displayName": "company",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "linkedin_url",
+              "displayName": "linkedin_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "fit_score",
+              "displayName": "fit_score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "route",
+              "displayName": "route",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            },
+            {
+              "id": "reasons",
+              "displayName": "reasons",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsed": true
+            }
+          ]
+        },
+        "options": {
+          "useAppend": true
+        }
+      },
+      "notes": "Appends the lead to the Leads tab with route review and the missing fields. The score column keeps whatever arrived, never a guess."
+    }
+  ],
+  "connections": {
+    "Clay row arrives": {
+      "main": [
+        [
+          {
+            "node": "Drop repeat rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Drop repeat rows": {
+      "main": [
+        [
+          {
+            "node": "Has score, email and company?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has score, email and company?": {
+      "main": [
+        [
+          {
+            "node": "Score 70 or more?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Leads tab: review",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Score 70 or more?": {
+      "main": [
+        [
+          {
+            "node": "Leads tab: hot",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Leads tab: other",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

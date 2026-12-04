@@ -1,0 +1,62 @@
+{
+  "name": "Duplo · Ops · Error alerts",
+  "nodes": [
+    {
+      "id": "9ab4cdf0-bf01-4c60-93e4-d18caf5a6e9b",
+      "name": "When a workflow fails",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {},
+      "notes": "Runs when any workflow that names this one as its Error workflow fails."
+    },
+    {
+      "id": "aab5de01-c012-4d71-a4f5-e29dbf6b7fac",
+      "name": "Slack: alert #replies",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.7,
+      "position": [
+        300,
+        0
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "parameters": {
+        "authentication": "accessToken",
+        "resource": "message",
+        "operation": "post",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "replies"
+        },
+        "messageType": "text",
+        "text": "=:rotating_light: n8n workflow failed: {{ $json.workflow.name }}\nNode: {{ $json.execution.lastNodeExecuted || 'unknown' }}\nError: {{ $json.execution.error.message || 'no message' }}\nExecution: {{ $json.execution.url || 'no link (failed before the run started)' }}",
+        "otherOptions": {}
+      },
+      "notes": "Posts the failed workflow, node, error message and a link to the execution in #replies."
+    }
+  ],
+  "connections": {
+    "When a workflow fails": {
+      "main": [
+        [
+          {
+            "node": "Slack: alert #replies",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

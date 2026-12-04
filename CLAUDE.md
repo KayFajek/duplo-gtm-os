@@ -9,7 +9,10 @@ Key context files:
 - `context/icp/signal-matrix.md`: segments x personas with angles, buying signals scored, build-first list and workflow tracker. Read before choosing or building a workflow.
 - `context/docs/gtm-system.md`: end-to-end outbound system (12 steps, tools, decisions, open decisions). Read before building or changing any part of the outbound motion.
 - `context/docs/inbound-system.md`: inbound demo request to deal (HubSpot form, Clay ICP check, Workflow 1 Lead to MQL, Workflow 2 MQL to SQL and deal, pipeline, owners, test evidence). Built 2026-11-27. Read before changing HubSpot lifecycle, pipeline or inbound routing.
+- `context/docs/workflow.md`: routing rules that run in n8n (Clay to Sheet lead scoring, reply triage). Read before changing a route.
+- `context/docs/architecture.md`: how Clay, n8n, Google Sheets, Slack, HubSpot and Anthropic connect.
 - `knowledge-base/learnings/2026-11-inbound-demo-build.md`: what broke in the inbound build and how to avoid it.
+- `knowledge-base/learnings/2026-12-week4-clay-to-n8n.md`: what broke connecting Clay to n8n (body chips, required inputs, test URL) and the fixes.
 - `context/docs/research/`: `company.md`, `customers.md`, `competitors.md`, `market.md`, `signals.md`, `voice.md` (raw research, sourced and dated 2026-11-12).
 - `context/positioning/value-proposition.md`: job, pain, gain and proof per persona.
 - `context/positioning/positioning.md`: category, target, alternative, unique value, proof, positioning statement.
@@ -32,6 +35,7 @@ Key context files:
 - `knowledge-base/learnings/`: what worked, what didn't, and why. Read before planning new campaigns.
 - `meetings/`: meeting notes and transcripts. Read when a task references a past conversation or decision.
 - `output/campaigns/`: finished and in-progress campaign deliverables. Write here; read for prior examples.
+- `n8n/`: n8n workflows (importable JSON), the wireframe cards and the n8n rules. Read `n8n/CLAUDE.md` before building or changing a workflow.
 - `tools/`: scripts and tool configs. Read when a task needs automation or an integration.
 - `weekly-priorities/`: one file per ISO week (YYYY-Www.md). Read this week's file at the start of every session.
 - `work-log/`: one file per ISO week, matching weekly-priorities. Append an entry for every change.

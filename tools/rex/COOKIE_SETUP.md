@@ -3,6 +3,8 @@
 > **2026-10-15:** Clay renamed the cookie to **`__Host-claysession`** and it may only show under `https://api.clay.com` (or not at all in Application → Cookies). Fastest: DevTools → Network → filter `api.clay.com` → any request → Request Headers → copy the `__Host-claysession=` value. Store the value as `{"claysession": "<value>"}`; Rex sends it under both names.
 
 
+> **Quick refresh (Windows):** copy the `__Host-claysession` value (or the whole `Cookie:` request header from any `api.clay.com` request), then run `python tools/rex/refresh_session.py`. It reads the clipboard, writes `clay-session.json`, checks the cookie against Clay and keeps the old file if Clay rejects it. The value is never printed.
+
 Clay's internal API authenticates with the session cookie your browser already has. You do not need a token or an OAuth app. Rex reuses your existing browser session.
 
 ---
